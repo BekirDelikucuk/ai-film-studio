@@ -1,0 +1,24 @@
+---
+description: AI Film Studio SDD and local execution rules
+alwaysApply: true
+---
+
+# AI Film Studio
+
+Follow AGENTS.md and .specify/memory/constitution.md.
+
+Use the active feature specification, plan and tasks as the source of truth.
+
+Implement only approved requirements.
+
+Use local inference exclusively.
+
+Never introduce paid services or cloud inference.
+
+Respect the target hardware constraints.
+
+Do not install dependencies without approval.
+
+Do not modify unrelated files.
+
+Verify changes using tests before reporting completion.

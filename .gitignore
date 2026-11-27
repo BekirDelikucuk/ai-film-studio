@@ -1,0 +1,47 @@
+﻿# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Testing and code quality
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# AI model weights
+*.safetensors
+*.gguf
+*.ckpt
+*.pth
+*.onnx
+models/
+
+# Generated production assets
+projects/
+output/
+renders/
+.cache/
+logs/
+
+# Local databases
+*.db
+*.sqlite3
+
+# Generated media
+*.mp4
+*.wav
+*.webm
+
+# Test fixture exceptions
+!tests/fixtures/**/*.wav
+!tests/fixtures/**/*.mp4
