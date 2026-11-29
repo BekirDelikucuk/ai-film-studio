@@ -1,7 +1,7 @@
 # Implementation Tasks: Local Video Renderer
 
 **Feature:** 001-local-renderer
-**Status:** Draft
+**Status:** In Progress
 
 ## Execution Rules
 
@@ -24,11 +24,11 @@
 
 ## Phase B - Input Validation
 
-- [ ] T006: Implement application provider contracts.
-- [ ] T007: Implement secure Windows-compatible path resolution with unit tests.
-- [ ] T008: Implement local PNG and JPEG validation with tests.
-- [ ] T009: Implement local WAV validation and duration checking with tests.
-- [ ] T010: Implement complete storyboard validation before rendering.
+- [x] T006: Implement PathResolver, ImageValidator and AudioValidator protocols with fake-provider contract tests.
+- [x] T007: Implement LocalPathResolver with Windows-compatible path validation, authorized root containment, reparse point rejection and filesystem unit tests.
+- [x] T008: Implement PillowImageValidator with PNG/JPEG format checks, pixel limits, integrity verification, full decoding and unit tests.
+- [x] T009: Implement WaveAudioValidator with PCM format validation, bounded audio reading, exact frame-based duration checking and unit tests.
+- [x] T010: Implement StoryboardValidator with dependency injection, immutable validated results, ordered asset validation, contextual error handling and unit/integration tests.
 
 ## Phase C - Media Infrastructure
 
@@ -101,7 +101,7 @@ Do not fabricate verification evidence.
 
 ## Implementation Evidence
 
-### T001 â€” Python Project Configuration
+### T001 - Python Project Configuration
 
 **Status:** Completed
 
@@ -130,7 +130,7 @@ Do not fabricate verification evidence.
 - Complete offline production verification remains pending.
 
 
-### T002 â€” Domain Enums
+### T002 - Domain Enums
 
 **Status:** Completed
 
@@ -162,7 +162,7 @@ Do not fabricate verification evidence.
 - Render lifecycle transitions are not implemented.
 - Enumeration values define supported states only.
 
-### T003 â€” Domain Errors and OutputProfile
+### T003 - Domain Errors and OutputProfile
 
 **Status:** Completed
 
@@ -312,3 +312,292 @@ Total automated tests: 202 passed.
 Total code coverage: 99%.
 
 The domain foundation is ready for Phase B — Input Validation.
+
+### T006 — Application Provider Contracts
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/application/ports.py
+- src/ai_film_studio/py.typed
+- tests/unit/test_ports.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- PathResolver protocol.
+- ImageValidator protocol.
+- AudioValidator protocol.
+- Explicit provider method signatures and error contracts.
+- Keyword-only audio duration_frames parameter.
+- Infrastructure-independent application contracts.
+- Fake-provider contract tests.
+- PEP 561 typed package marker.
+
+**Verification results:**
+
+- Provider unit tests: 13 passed.
+- Full test suite: 215 passed.
+- Ruff lint: All checks passed.
+- Ruff format: 31 files already formatted.
+- Mypy provider tests: No issues found.
+- Mypy source and provider tests: No issues found in 10 source files.
+- Last measured project coverage: 99%.
+- Last measured ports.py coverage: 100%.
+
+**Resolved issues:**
+
+- Added py.typed to resolve import-untyped errors.
+- Corrected tests to avoid using return values from None-returning methods.
+
+**Known limitations:**
+
+- Provider contracts do not implement actual filesystem or media operations.
+- Secure path resolution remains pending.
+- Image and audio validation remain pending.
+- Rendering and media verification providers will be introduced incrementally.
+
+### T007 — Secure Path Resolution
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/infrastructure/filesystem.py
+- tests/unit/test_filesystem.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- Windows-compatible lexical path validation.
+- Reserved filename and invalid character rejection.
+- Absolute path and parent traversal rejection.
+- Project, asset and output root validation.
+- Authorized root containment.
+- Overlapping asset and output root rejection.
+- Symbolic link and detectable reparse point rejection.
+- Existing asset readability validation.
+- Non-destructive output path resolution.
+- PathResolver protocol compatibility.
+
+**Verification results:**
+
+- Filesystem tests: 167 passed.
+- Targeted security tests: 14 passed.
+- Full regression suite: 382 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Mypy: No issues found in 12 source files.
+- Filesystem coverage: 96%.
+- Total project coverage: 98%.
+- Real Windows symbolic link tests: Passed.
+- Real Windows directory junction tests: Passed.
+
+**Known limitations:**
+
+- Hard links and mapped network drives are not detected.
+- Complete reparse point detection is not guaranteed.
+- TOCTOU protection is outside the initial threat model.
+- Final output publication and overwrite authorization remain pending.
+
+**Next task:** T008 — Image Validation.
+
+### T008 — Local Image Validation
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/infrastructure/image_validator.py
+- tests/unit/test_image_validator.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- PillowImageValidator implementation.
+- ImageValidator protocol compatibility.
+- PNG and JPEG format validation.
+- Case-insensitive filename extension checks.
+- Image format and extension consistency.
+- Maximum pixel count of 16,777,216.
+- Animated image rejection.
+- Image integrity verification and full pixel decoding.
+- Decompression bomb protection.
+- Source file preservation.
+- Image resource cleanup.
+
+**Verification results:**
+
+- Pillow version: 13.0.0.
+- Image validation tests: 39 passed.
+- Full regression suite: 421 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: All checks passed.
+- Ruff format: 35 files already formatted.
+- Mypy: No issues found in 14 source files.
+- Image validator coverage: 95%.
+- Total project coverage: 97%.
+
+**Known limitations:**
+
+- Image validation does not guarantee FFmpeg decoder compatibility.
+- Image resizing and color conversion remain pending.
+- Alpha compositing belongs to the rendering stage.
+- Complete detection of every possible image corruption is not guaranteed.
+
+**Next task:** T009 — Local WAV Audio Validation.
+
+### T009 — Local WAV Audio Validation
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/infrastructure/audio_validator.py
+- tests/unit/test_audio_validator.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- WaveAudioValidator implementation.
+- AudioValidator protocol compatibility.
+- Standard integer PCM WAV validation.
+- Mono and stereo channel support.
+- Supported sample widths of 1, 2, 3 and 4 bytes.
+- Sample rates from 8000 to 192000 Hz.
+- Exact integer-based audio duration comparison.
+- Bounded PCM payload reading.
+- Truncated audio rejection.
+- Source file preservation and resource cleanup.
+
+**Verification results:**
+
+- Audio validation tests: 49 passed.
+- Full regression suite: 470 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: All checks passed.
+- Ruff format: 37 files already formatted.
+- Mypy: No issues found in 16 source files.
+- Audio validator coverage: 92%.
+- Total project coverage: 96%.
+
+**Known limitations:**
+
+- WAVE_FORMAT_EXTENSIBLE is unsupported in the Python 3.11 implementation.
+- Floating-point and compressed WAV formats are unsupported.
+- The wave module does not guarantee complete RIFF structural validation.
+- FFmpeg compatibility remains to be verified.
+- Audio normalization, resampling and padding remain pending.
+
+**Next task:** T010 — Storyboard Validation.
+
+### T010 — Storyboard Validation Service
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/application/validator.py
+- tests/unit/test_validator.py
+- tests/integration/test_storyboard_validation.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- StoryboardValidator application service.
+- Constructor-based dependency injection.
+- Immutable ValidatedShot dataclass.
+- Immutable ValidatedStoryboard dataclass.
+- Ordered asset validation.
+- Optional audio handling.
+- Exact duration_frames propagation.
+- Contextual validation errors.
+- Original exception chaining.
+- Fail-fast validation behavior.
+- Original storyboard preservation.
+- Integration with real local filesystem, image and audio providers.
+
+**Verification results:**
+
+- Unit tests: 16 passed.
+- Integration tests: 7 passed.
+- Full regression suite: 493 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: All checks passed.
+- Ruff format: 40 files already formatted.
+- Mypy: No issues found in 19 source files.
+- Storyboard validator coverage: 100%.
+- Total project coverage: 97%.
+
+**Known limitations:**
+
+- Validation represents the asset state at validation time.
+- Concurrent filesystem modification is outside the initial threat model.
+- Validation stops at the first failure.
+- JSON loading and CLI integration remain pending.
+- FFmpeg decoder compatibility remains to be verified.
+
+**Next task:** T011 — FFmpeg and FFprobe Executable Discovery.
+
+## Phase B Completion Evidence
+
+**Phase:** Input Validation
+
+**Status:** Completed
+
+### Completed Tasks
+
+- T006: Application Provider Contracts.
+- T007: Secure Path Resolution.
+- T008: Local Image Validation.
+- T009: Local WAV Audio Validation.
+- T010: Storyboard Validation Service.
+
+### Quality Gates
+
+| Quality Gate | Result |
+|---|---|
+| Full regression tests | 493 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Ruff lint | Passed |
+| Ruff formatting | Passed |
+| Mypy | Passed |
+| Total coverage | 97% |
+| Application ports coverage | 100% |
+| Storyboard validator coverage | 100% |
+| Filesystem coverage | 96% |
+| Image validator coverage | 95% |
+| Audio validator coverage | 92% |
+
+### Architectural Verification
+
+- Domain models remain independent of infrastructure.
+- Application services depend on provider protocols.
+- Concrete providers are injected through constructors.
+- Validation uses local filesystem resources.
+- Validation tests run with uv offline mode.
+- No paid APIs or additional external services are required.
+- No GPU inference is required.
+- No rendering is performed during validation.
+
+### Remaining Limitations
+
+- Complete filesystem security against hostile concurrent modifications is not guaranteed.
+- Hard links, mapped network drives and some reparse point types are not detected.
+- Python 3.11 WAV support excludes WAVE_FORMAT_EXTENSIBLE.
+- Image and audio validation do not guarantee FFmpeg compatibility.
+- Full runtime network isolation has not yet been independently verified.
+
+### Next Phase
+
+Phase C — Media Infrastructure.

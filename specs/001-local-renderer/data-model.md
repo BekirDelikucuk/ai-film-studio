@@ -1,8 +1,8 @@
 # Data Model: Local Video Renderer
 
 **Feature:** 001-local-renderer
-**Version:** 1.0.0
-**Status:** Draft
+**Version:** 1.1.0
+**Status:** Partially Implemented
 
 ## 1. Overview
 
@@ -299,3 +299,38 @@ Final output validation must use the final MP4 profile.
 AAC encoding occurs during final composition.
 
 Frame counts and audio sample counts are authoritative for timing.
+
+## Implementation Status — Phase B Checkpoint
+
+### Implemented Domain Models
+
+- CameraMotion
+- RenderStatus
+- OutputProfile
+- Shot
+- Storyboard
+
+### Implemented Application Models
+
+- ValidatedShot
+- ValidatedStoryboard
+
+The validated application models use immutable dataclasses and resolved local asset paths.
+
+Storyboard shots are represented internally as an immutable tuple while retaining JSON array serialization.
+
+### Pending Domain Models
+
+- RenderJob
+- RenderArtifact
+
+These models will be implemented during Phase F.
+
+### Verification
+
+- Full regression suite: 493 passed.
+- Domain model coverage: 100%.
+- Storyboard validation service coverage: 100%.
+- Total project coverage: 97%.
+
+The remaining model definitions are design contracts and have not yet been fully implemented or verified.

@@ -1,8 +1,8 @@
 # Implementation Plan: Local Video Renderer
 
 **Feature:** 001-local-renderer
-**Version:** 1.0.0
-**Status:** Draft
+**Version:** 1.2.0
+**Status:** Approved
 
 ## 1. Summary
 
@@ -121,11 +121,206 @@ Implement enums, domain models and validation rules.
 
 Verify JSON parsing, schema versions, unique shot identifiers, required fields, camera movement values and exact frame-count calculations.
 
+#### Application Provider Contracts
+
+T006 introduces the minimum provider interfaces required for Phase B.
+
+**PathResolver**
+
+- resolve_asset(relative_path: str) -> Path
+- resolve_output(relative_path: str) -> Path
+
+The implementation must resolve paths against configured project boundaries.
+
+Unsafe paths must raise UnsafePathError.
+
+Missing or inaccessible input assets must raise AssetValidationError.
+
+Output path resolution does not create directories, write files or authorize overwriting.
+
+**ImageValidator**
+
+- validate(path: Path) -> None
+
+The implementation must validate local PNG and JPEG files.
+
+Invalid, unsupported or corrupted images must raise AssetValidationError.
+
+**AudioValidator**
+
+- validate(path: Path, *, duration_frames: int) -> None
+
+The implementation must validate local WAV files and compare their duration against the authoritative video frame count at 24 FPS.
+
+Audio longer than the permitted shot duration must raise AssetValidationError.
+
+Shorter audio is accepted. Padding belongs to the rendering stage.
+
+Missing optional audio is handled by the application service.
+
+**Contract constraints**
+
+- Use Python typing.Protocol.
+- Use complete type annotations.
+- Keep contracts independent of concrete infrastructure implementations.
+- Providers must not access external network services.
+- Application services must support dependency injection.
+- Unit tests must use fake providers without filesystem access.
+- Contracts must not perform actual validation or rendering.
+
+MediaProbe, VideoRenderer and ArtifactStore contracts will be introduced incrementally before their corresponding implementations.
+
+FFmpeg executable discovery belongs to T011 in Phase C.
+
 ### Phase B: Input Validation
 
-Implement safe local path resolution, image validation, WAV validation and FFmpeg availability checks.
+Implement safe local path resolution, image validation, WAV validation and complete storyboard validation.
 
 All input assets must be validated before rendering begins.
+
+### T008: Local Image Validation
+
+Implement PillowImageValidator in infrastructure/image_validator.py.
+
+The implementation must satisfy the ImageValidator protocol.
+
+Supported filename extensions:
+
+- .png
+- .jpg
+- .jpeg
+
+Filename extension matching is case-insensitive.
+
+Validation requirements:
+
+- Accept only PNG and JPEG image formats.
+- Require the detected image format to match the filename extension.
+- Require positive image dimensions.
+- Limit the total pixel count to 16,777,216 pixels.
+- Reject multi-frame and animated images.
+- Verify image integrity using Pillow verify().
+- Reopen the image and decode pixel data using Pillow load().
+- Reject decompression bomb warnings and errors.
+- Reject unreadable, unsupported, truncated and corrupted images.
+- Raise AssetValidationError for validation failures.
+- Close all image resources after validation.
+- Do not modify source image files.
+- Do not change global Pillow configuration.
+
+Input paths must be resolved by PathResolver before validation.
+
+Image resizing, color conversion, alpha compositing and aspect-ratio preservation belong to the rendering stage.
+
+Validation must use local CPU execution without external services or new dependencies.
+
+### T009: Local WAV Audio Validation
+
+Implement WaveAudioValidator in infrastructure/audio_validator.py.
+
+The implementation must satisfy the AudioValidator protocol.
+
+Supported input audio:
+
+- Case-insensitive .wav filename extension.
+- Standard RIFF/WAVE format.
+- Uncompressed integer WAVE_FORMAT_PCM.
+- Mono or stereo channels.
+- Sample widths of 1, 2, 3 or 4 bytes.
+- Sample rates from 8000 to 192000 Hz.
+
+Validation requirements:
+
+- Use the Python 3.11 standard library wave module.
+- Require a strictly positive integer duration_frames value.
+- Require at least one audio sample frame.
+- Reject unsupported, unreadable, malformed and truncated audio.
+- Validate the declared audio frame count by reading the PCM payload in bounded chunks.
+- Reject incomplete audio sample frames detected during reading.
+- Compare audio duration using exact integer arithmetic.
+- Reject audio longer than the permitted shot duration at 24 FPS.
+- Accept audio shorter than or equal to the shot duration.
+- Raise AssetValidationError for validation failures.
+- Close file resources after validation.
+- Do not modify source audio files.
+
+Duration comparison:
+
+audio_frames * 24 <= duration_frames * sample_rate
+
+WAVE_FORMAT_EXTENSIBLE, floating-point WAV and compressed WAV are unsupported in the Python 3.11 implementation.
+
+Audio normalization, resampling, silence generation and padding belong to T018.
+
+Missing optional audio is handled by the application service in T010.
+
+The validator assumes input paths have already been resolved by PathResolver.
+
+No external services, GPU inference or new dependencies are required.
+
+### T010: Storyboard Validation Service
+
+Implement StoryboardValidator in application/validator.py.
+
+Dependencies:
+
+- PathResolver
+- ImageValidator
+- AudioValidator
+
+Dependencies must be injected through the constructor.
+
+Introduce immutable application-level dataclasses:
+
+**ValidatedShot**
+
+- shot: Shot
+- image_path: Path
+- audio_path: Path | None
+
+**ValidatedStoryboard**
+
+- storyboard: Storyboard
+- shots: tuple[ValidatedShot, ...]
+
+Public service method:
+
+validate(storyboard: Storyboard) -> ValidatedStoryboard
+
+Validation workflow:
+
+1. Process shots in their original storyboard order.
+2. Resolve each image path using PathResolver.
+3. Validate the resolved image using ImageValidator.
+4. Resolve the optional audio path when provided.
+5. Validate audio using the authoritative shot duration_frames.
+6. Preserve missing audio as None.
+7. Construct a ValidatedShot for every successfully validated shot.
+8. Return a ValidatedStoryboard only when all shots have passed validation.
+
+Error handling:
+
+- Stop validation on the first failed asset.
+- Include the shot identifier and asset role in validation errors.
+- Preserve the original provider exception through exception chaining.
+- Raise StoryboardValidationError for expected provider validation failures.
+- Do not silently ignore invalid assets.
+
+Constraints:
+
+- Preserve storyboard ordering and frame counts.
+- Do not modify the original storyboard.
+- Do not generate silence or pad audio.
+- Do not perform rendering.
+- Do not import concrete infrastructure implementations.
+- Do not create files or directories.
+- Do not access external network services.
+- Use fake providers for application unit tests.
+- Use real local providers for integration tests.
+
+Successful validation represents the asset state at validation time and does not guarantee that files remain unchanged afterward.
+
+JSON loading and CLI argument handling remain outside this service.
 
 ### Phase C: Media Infrastructure
 
@@ -254,6 +449,90 @@ Use temporary files on the destination filesystem.
 Preserve existing valid output on rendering failure.
 
 Do not overwrite final output without authorization.
+
+### T007: Secure Local Path Resolution
+
+Implement LocalPathResolver in infrastructure/filesystem.py.
+
+Constructor parameters:
+
+- project_root: Path
+- asset_root: Path
+- output_root: Path
+
+Configured roots must be existing local directories.
+
+Asset and output roots must remain within the configured project root.
+
+Asset paths are resolved relative to project_root.
+
+Output paths are resolved relative to output_root.
+
+The resolver must reject:
+
+- Empty and whitespace-only paths.
+- Absolute and rooted paths.
+- Windows drive-relative paths.
+- UNC and device namespace paths.
+- External URLs.
+- Parent traversal components.
+- Reserved Windows device names.
+- Alternate data stream syntax.
+- Invalid Windows filename characters.
+- Components ending with a space or period.
+- Symbolic links, junctions and other reparse points within asset and output paths.
+- Resolved paths outside authorized roots.
+
+Existing input assets must be readable regular files.
+
+Missing or inaccessible input assets raise AssetValidationError.
+
+Unsafe paths raise UnsafePathError.
+
+Output resolution must not create directories, write files or authorize overwriting.
+
+Existing output files may be resolved successfully.
+
+Existing directories must not be accepted as output files.
+
+Use Python 3.11-compatible filesystem APIs.
+
+Use temporary directories for filesystem tests.
+
+Do not introduce third-party dependencies.
+
+The initial threat model assumes trusted local project directories without concurrent malicious filesystem modification.
+
+Path resolution alone does not guarantee protection against time-of-check/time-of-use races. Output publication must perform additional safety checks.
+
+#### Filesystem Security Limitations
+
+The local path resolver is designed for trusted local project directories.
+
+Verified protections include:
+
+- Windows-compatible relative path validation.
+- Authorized directory containment.
+- Symbolic link rejection.
+- Windows directory junction rejection.
+- Detection of supported reparse points.
+- Input file readability checks.
+- Non-destructive output path resolution.
+
+Known limitations:
+
+- Hard links are not currently detected.
+- Mapped network drives are not currently detected.
+- Python 3.11 cannot guarantee detection of every reparse point type.
+- Path resolution does not eliminate time-of-check/time-of-use races.
+- Concurrent malicious filesystem modification is outside the initial threat model.
+- Output resolution does not authorize overwriting.
+
+Projects must reside on trusted local storage without untrusted links.
+
+Output publication must perform additional safety and overwrite checks in T022.
+
+These limitations must be reviewed before final feature acceptance.
 
 ## 10. Cache and Recovery Strategy
 
