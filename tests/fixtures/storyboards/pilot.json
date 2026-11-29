@@ -1,0 +1,50 @@
+
+{
+    "schema_version": "1.0",
+    "storyboard_id": "pilot-001",
+    "title": "The Last Signal",
+    "shots": [
+      {
+        "shot_id": "shot-001",
+        "image_path": "assets/shot-001.png",
+        "audio_path": null,
+        "duration_frames": 240,
+        "camera_motion": "zoom_in"
+      },
+      {
+        "shot_id": "shot-002",
+        "image_path": "assets/shot-002.png",
+        "audio_path": null,
+        "duration_frames": 240,
+        "camera_motion": "static"
+      },
+      {
+        "shot_id": "shot-003",
+        "image_path": "assets/shot-003.png",
+        "audio_path": null,
+        "duration_frames": 240,
+        "camera_motion": "pan_left"
+      },
+      {
+        "shot_id": "shot-004",
+        "image_path": "assets/shot-004.png",
+        "audio_path": null,
+        "duration_frames": 240,
+        "camera_motion": "zoom_out"
+      },
+      {
+        "shot_id": "shot-005",
+        "image_path": "assets/shot-005.png",
+        "audio_path": null,
+        "duration_frames": 240,
+        "camera_motion": "pan_right"
+      },
+      {
+        "shot_id": "shot-006",
+        "image_path": "assets/shot-006.png",
+        "audio_path": null,
+        "duration_frames": 240,
+        "camera_motion": "zoom_in"
+      }
+    ]
+  }

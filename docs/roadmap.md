@@ -21,9 +21,9 @@ Do not introduce later-phase dependencies prematurely.
 - [x] Project constitution.
 - [x] Agent instructions.
 - [x] Initial Git commit.
-- [ ] Product vision approval.
-- [ ] Architecture approval.
-- [ ] Roadmap approval.
+- [x] Product vision approval.
+- [x] Architecture approval.
+- [x] Roadmap approval.
 
 ## Phase 1 — Local Production Engine
 

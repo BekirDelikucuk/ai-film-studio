@@ -1,0 +1,301 @@
+# Data Model: Local Video Renderer
+
+**Feature:** 001-local-renderer
+**Version:** 1.0.0
+**Status:** Draft
+
+## 1. Overview
+
+The Local Video Renderer uses typed Pydantic models for storyboard validation, rendering configuration, job tracking and artifact recovery.
+
+All models operate locally without external dependencies or network services.
+
+## 2. Storyboard
+
+Represents the complete input required to render a video.
+
+### Fields
+
+| Field | Type | Required |
+|---|---|---|
+| schema_version | string | Yes |
+| storyboard_id | string | Yes |
+| title | string | Yes |
+| shots | list[Shot] | Yes |
+
+### Validation Rules
+
+- Supported schema version: 1.0.
+- Storyboard identifier must not be empty.
+- Title must not be empty.
+- At least one shot is required.
+- Shot identifiers must be unique.
+- Shot order must follow the input array.
+- Unknown fields must be rejected.
+
+### Derived Properties
+
+- frame_count
+- total_duration_seconds
+- has_audio
+
+Derived properties must not be accepted as authoritative input.
+
+## 3. Shot
+
+Represents a single cinematic shot.
+
+### Fields
+
+| Field | Type | Required |
+|---|---|---|
+| shot_id | string | Yes |
+| image_path | string | Yes |
+| audio_path | string or null | No |
+| duration_frames | integer | Yes |
+| camera_motion | CameraMotion | No |
+
+Default camera motion: static.
+
+### Validation Rules
+
+- Shot identifier must not be empty.
+- Image path must reference a supported local image.
+- Audio path must reference a supported local WAV file when provided.
+- Frame count must be a positive integer.
+- Frame count is the authoritative duration at 24 FPS.
+- Reject fractional, boolean and string frame counts.
+- Audio must not exceed the shot duration.
+- Asset paths must remain within the authorized asset root.
+
+### Derived Properties
+
+- frame_count
+- has_audio
+
+## 4. CameraMotion
+
+Supported enumeration values:
+
+- static
+- zoom_in
+- zoom_out
+- pan_left
+- pan_right
+
+Unsupported values must be rejected.
+
+Camera motion parameters remain fixed renderer defaults for the initial feature.
+
+Custom keyframes are outside the current scope.
+
+## 5. OutputProfile
+
+Represents the normalized rendering configuration.
+
+### Default Values
+
+| Field | Value |
+|---|---|
+| width | 1920 |
+| height | 1080 |
+| fps | 24 |
+| container | mp4 |
+| video_codec | h264 |
+| video_encoder | libx264 |
+| pixel_format | yuv420p |
+| audio_codec | aac |
+| audio_sample_rate | 48000 |
+| audio_channels | 2 |
+| crf | 20 |
+| preset | fast |
+
+Resolution, frame rate, container and normalized audio format are fixed for Feature 001.
+
+Encoding quality parameters may be configurable within validated limits.
+
+## 6. RenderJob
+
+Represents persistent information about a rendering operation.
+
+### Fields
+
+| Field | Type |
+|---|---|
+| job_id | string |
+| storyboard_id | string |
+| storyboard_hash | string |
+| status | RenderStatus |
+| created_at | datetime |
+| updated_at | datetime |
+| completed_shots | list[string] |
+| failed_shot_id | string or null |
+| output_path | string |
+| error_message | string or null |
+| artifacts | list[RenderArtifact] |
+
+### RenderStatus
+
+- pending
+- validating
+- rendering
+- composing
+- verifying
+- completed
+- failed
+- cancelled
+
+Job manifests must be written atomically.
+
+A resumed job must revalidate its artifacts before considering any shot complete.
+
+## 7. RenderArtifact
+
+Represents a rendered intermediate video.
+
+### Fields
+
+| Field | Type |
+|---|---|
+| shot_id | string |
+| cache_key | string |
+| file_path | string |
+| file_hash | string |
+| frame_count | integer |
+| duration_seconds | decimal |
+| file_size_bytes | integer |
+| renderer_version | string |
+| ffmpeg_version | string |
+| created_at | datetime |
+
+An artifact is valid only when:
+
+- Its file exists.
+- Its expected content hash matches.
+- Its cache key matches the current render request.
+- Its media properties match the output profile.
+- Its expected frame count is correct.
+- Its decoding verification succeeds.
+
+## 8. Cache Key Composition
+
+Use SHA-256 over a deterministic representation of:
+
+- Image content hash.
+- Audio content hash or explicit silence marker.
+- Frame count.
+- Camera motion.
+- Effective camera motion parameters.
+- Output profile.
+- Renderer version.
+- FFmpeg version.
+
+Shot identifiers must not be the sole basis of cache identity.
+
+## 9. Filesystem Rules
+
+Resolve relative paths against the configured project root.
+
+Validate resolved input paths against the authorized asset root.
+
+Validate resolved output paths against the authorized output root.
+
+Reject path traversal, external URLs, unauthorized absolute paths and filesystem boundary bypasses.
+
+## 10. Timing Rules
+
+Use integer frame counts as the authoritative internal timing representation.
+
+Accept positive integer frame counts directly through the duration_frames field.
+
+Reject fractional values, strings, booleans and non-positive frame counts.
+
+Do not accumulate binary floating-point duration errors.
+
+Expected final frame count is the sum of all shot frame counts.
+
+The fixed video frame rate is 24 FPS.
+
+## 11. Serialization
+
+Storyboards and job manifests use UTF-8 JSON.
+
+Dates use ISO 8601 UTC timestamps.
+
+Schema versions must be explicitly supported.
+
+Serialization must be deterministic where used for cache key calculation.
+
+Derived properties must not be included as authoritative storyboard input fields.
+
+## 12. Persistence
+
+Use local JSON manifests and media files.
+
+Do not introduce SQLite for Feature 001.
+
+Persist job manifests atomically.
+
+## 13. Relationships
+
+- One Storyboard contains one or more Shots.
+- Each Shot has one CameraMotion.
+- One RenderJob references one Storyboard.
+- One RenderJob tracks zero or more RenderArtifacts.
+- RenderArtifact records identify rendered content and validation metadata.
+- OutputProfile describes the normalized final MP4 output.
+- Intermediate artifacts use a separate intermediate media profile.
+
+## 14. Future Extensions
+
+The following models are outside Feature 001:
+
+- Series
+- Season
+- Episode
+- Character
+- Location
+- VoiceProfile
+- GeneratedImage
+- GeneratedSpeech
+- SubtitleTrack
+
+Introduce these models only when required by approved feature specifications.
+
+## 15. Authoritative Frame-Based Timing
+
+The storyboard input contract uses duration_frames exclusively.
+
+- duration_frames must be a positive integer.
+- Floating-point values, strings and booleans are invalid.
+- The fixed output frame rate is 24 FPS.
+- duration_seconds is a derived property, not an input field.
+- frame_count equals duration_frames.
+- total_frames equals the sum of shot frame counts.
+- total_duration_seconds equals total_frames divided by 24.
+- Each video frame corresponds to exactly 2000 audio samples per channel at 48000 Hz.
+
+Derived duration properties must not be serialized as authoritative storyboard input.
+
+## 16. Intermediate Media Profile
+
+The OutputProfile model describes final MP4 output only.
+
+Intermediate rendering uses:
+
+- Container: MKV.
+- Video codec: H.264.
+- Resolution: 1920x1080.
+- Frame rate: 24 FPS.
+- Pixel format: yuv420p.
+- Audio codec: pcm_s16le.
+- Audio sample rate: 48000 Hz.
+- Audio channels: 2.
+
+Intermediate artifact validation must use the intermediate media profile.
+
+Final output validation must use the final MP4 profile.
+
+AAC encoding occurs during final composition.
+
+Frame counts and audio sample counts are authoritative for timing.
