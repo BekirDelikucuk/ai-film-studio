@@ -1,9 +1,11 @@
 """Application provider contracts for AI Film Studio."""
 
+from collections.abc import Sequence
 from pathlib import Path
 from threading import Event
 from typing import Protocol
 
+from ai_film_studio.domain.composition import CompositionClip
 from ai_film_studio.domain.media import MediaMetadata
 from ai_film_studio.domain.models import OutputProfile, Shot
 
@@ -170,5 +172,33 @@ class CompleteShotRenderer(Protocol):
 
         Paths must be authorized by the caller.
         Existing destination files must not be replaced.
+        """
+        ...
+
+
+class VideoComposer(Protocol):
+    """Compose normalized clips into an ordered video-only MP4."""
+
+    def compose(
+        self,
+        clips: Sequence[CompositionClip],
+        output_path: Path,
+        *,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> Path:
+        """Compose, verify and publish an ordered video sequence.
+
+        Input and output paths must be authorized by the caller.
+        The clip sequence must not be empty.
+        Clip order must be preserved.
+        Existing destinations must not be overwritten.
+
+        Raises:
+            RenderError: If composition fails.
+            OutputExistsError: If the output already exists.
+            MediaValidationError: If verification fails.
+            ProcessTimeoutError: If execution exceeds its timeout.
+            ProcessCancelledError: If composition is cancelled.
         """
         ...

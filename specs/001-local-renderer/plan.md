@@ -1423,3 +1423,82 @@ outside the completed Phase D scope.
 
 Next phase: Phase E - Video Composition.
 Next task: T020 - Ordered Video Composition.
+
+### T020: Ordered Video Composition Contract
+
+Status: Implemented and verified.
+
+Application contract:
+
+- Introduce an immutable composition clip descriptor.
+- Each descriptor contains an authorized local MKV path
+  and a strictly positive expected frame count.
+- Introduce a VideoComposer application protocol.
+- Accept a nonempty ordered sequence of composition clips.
+- Accept an OutputProfile and optional cancellation event.
+- Produce a verified video-only MP4.
+- Do not overwrite an existing output.
+
+Infrastructure contract:
+
+- Implement FFmpegVideoComposer.
+- Implement FFmpegVideoCompositionVerifier.
+- Reuse the existing FFmpeg discovery and process runner.
+- Reuse existing media probing and decode validation.
+- Validate source compatibility before composition.
+- Preserve source files and storyboard order.
+- Use isolated local temporary workspaces.
+- Generate safe ASCII staging filenames.
+- Use FFconcat safe mode and file-only protocols.
+- Compute durations using cumulative integer frame boundaries.
+- Use two-stage H.264 stream-copy composition.
+- Validate timestamp assumptions before correction.
+- Reject unexpected FFmpeg warnings.
+- Handle only the specifically recognized PCM layout warning.
+- Apply combined timestamp correction and MP4 color signalling.
+- Validate the corrected output before publication.
+- Use atomic no-replace publication.
+- Clean temporary files after success, failure or cancellation.
+
+Output video profile:
+
+- MP4 container.
+- Exactly one H.264 video stream.
+- No audio, subtitle or data streams.
+- 1920x1080 resolution.
+- YUV420P pixel format.
+- Sample aspect ratio 1:1.
+- Limited color range.
+- Video timescale 24000.
+- Average frame rate exactly 24 FPS.
+- Exact expected frame and packet counts.
+- Presentation timestamps exactly n * 1000.
+- Packet duration exactly 1000 timestamp units.
+- Strictly increasing decoding timestamps.
+- Track duration exactly total_frames / 24 seconds.
+
+Verification requirements:
+
+- Validate source media and expected frame counts.
+- Verify complete ordered decoded frame hash equality.
+- Verify profile, timestamps and track duration.
+- Perform full decoding before publication.
+- Propagate cancellation and timeout exceptions.
+- Never silently fall back to re-encoding.
+
+Scope boundaries:
+
+- T021 owns sample-accurate audio composition and AAC encoding.
+- T022 owns final audiovisual verification and publication.
+- T020 intermediate MP4 publication does not replace T022.
+- Cache and job recovery remain within Phase F.
+
+Research acceptance:
+
+- Benchmark V6 strict acceptance: 5/5.
+- Maximum measured presentation timestamp error: 0 ms.
+- Production implementation completed.
+- Real FFmpeg integration: 18/18 passed.
+- Full regression: 1371 passed, 97% coverage.
+- Production benchmark: 1680 frames, 70 seconds.
+- Total production composition time: 43.513 seconds.

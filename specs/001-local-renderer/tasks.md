@@ -47,7 +47,7 @@
 
 ## Phase E - Video Composition
 
-- [ ] T020: Implement ordered video composition.
+- [x] T020: Implement ordered video composition.
 - [ ] T021: Implement frame-accurate audio composition and final AAC encoding.
 - [ ] T022: Implement final media validation and protected atomic output publication.
 
@@ -1190,3 +1190,93 @@ Phase D: Completed.
 Feature 001 completed tasks: 19/35.
 
 **Next task:** T020 - Ordered Video Composition.
+
+### T020: Ordered Video Composition Completion Evidence
+
+Status: Completed.
+
+#### Production implementation
+
+- Immutable CompositionClip domain descriptor.
+- VideoComposer application provider protocol.
+- FFmpegVideoComposer infrastructure adapter.
+- FFmpegVideoCompositionVerifier infrastructure adapter.
+- Ordered local MKV source staging.
+- Safe FFconcat manifest generation.
+- Cumulative integer duration calculations.
+- Two-stage H.264 stream-copy composition.
+- Timestamp preflight validation.
+- Exact CFR timestamp correction.
+- MP4 limited-range color signalling.
+- Ordered decoded frame SHA-256 comparison.
+- Strict media and timeline verification.
+- Atomic no-replace intermediate publication.
+- Cancellation, timeout and failure propagation.
+- Temporary workspace cleanup.
+
+#### Research and arithmetic acceptance
+
+- Benchmark V6 strict acceptance: 5/5.
+- Maximum measured corrected PTS error: 0 ms.
+- Decoded frame integrity: 5/5.
+- Manifest arithmetic smoke tests: 6/6.
+- Maximum manifest boundary error: one-third microsecond.
+- Manifest stress case: 14400 frames and 600 seconds.
+
+#### Automated test acceptance
+
+| Test group | Passed |
+| --- | ---: |
+| Composition domain | 33 |
+| Video composer | 41 |
+| Composition verifier core | 98 |
+| Timestamp preflight | 37 |
+| Verifier workflow | 47 |
+| JSON and frame hash parsers | 51 |
+| Real FFmpeg integration | 18 |
+| Total new T020 tests | 325 |
+| Full project regression | 1371 |
+
+- Full regression duration: 130.79 seconds.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Project coverage: 97%.
+- Composition domain coverage: 100%.
+- Video composer coverage: 98%.
+- Composition verifier coverage: 100%.
+- Ruff lint: passed.
+- Ruff format: 78 files passed.
+- Mypy: 25 source files passed.
+
+#### Final production benchmark
+
+- Source clips: 5.
+- Expected frames: 1680.
+- Actual frames: 1680.
+- Video duration: 70.0 seconds.
+- Average frame rate: 24 FPS.
+- Video time base: 1/24000.
+- Duration ticks: 1680000.
+- Composition processing time: 43.513 seconds.
+- Real-time factor: 1.6087x.
+- Output size: 1025221 bytes.
+- Output SHA-256: `635f1d77207801159d2360a403f31bdfd00ed1e6fbaf194cd8a0b6c9ec902aed`.
+- Source integrity: passed.
+- Temporary cleanup: passed.
+- Strict verification: passed.
+
+#### Scope and limitations
+
+- Video-only MP4 composition is implemented.
+- No video re-encoding is performed during composition.
+- Benchmark timing excludes source shot rendering.
+- Benchmark sources are synthetic normalized intermediates.
+- Arbitrary H.264 encoder configurations are not certified.
+- Ten-minute manifest arithmetic is verified, but ten-minute
+  real media composition performance remains unmeasured.
+- Process output memory usage is not strictly bounded.
+- Atomic publication requires local hard-link support.
+- Final audio composition and AAC encoding belong to T021.
+- Final audiovisual verification and publication belong to T022.
+
+**Next task:** T021 - Frame-accurate Audio Composition and AAC Encoding.

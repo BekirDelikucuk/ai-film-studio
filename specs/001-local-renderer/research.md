@@ -260,3 +260,98 @@ CPU rendering avoids mandatory GPU contention.
 - Verify offline execution.
 
 These items require actual execution evidence before being marked complete.
+
+## Phase E: T020 Composition Research Decision
+
+Status: Selected for production implementation.
+Production implementation and acceptance remain pending.
+
+### Evaluated approaches
+
+1. Automatic-duration concat demuxer.
+2. Explicit-duration concat demuxer.
+3. Combined timestamp and H.264 metadata bitstream filtering.
+4. Isolated timestamp correction.
+5. MP4 container color signalling.
+6. Combined timestamp correction and container color signalling.
+
+### Observations
+
+- Initial experiments encountered a PCM stereo layout warning.
+- The known warning was handled without suppressing other warnings.
+- Original stream-copy experiments preserved decoded video
+  content and exact frame counts in all ten cases.
+- Automatic duration accumulated timestamp rounding errors.
+- Explicit cumulative durations reduced timestamp errors.
+- Explicit duration alone did not produce exact CFR timestamps.
+- H.264 metadata filtering produced an AVCC header warning.
+- Isolated timestamp correction passed all five timing cases.
+- Container color signalling successfully exposed limited range.
+- Applying color signalling alone altered track timing
+  in the independent remux experiment.
+
+### Selected approach
+
+Use a two-stage video-only stream-copy composition pipeline.
+
+Stage 1:
+
+- Stage compatible local MKV clips under generated safe names.
+- Generate a safe FFconcat manifest in storyboard order.
+- Compute explicit durations from cumulative integer frame counts.
+- Use rounded cumulative microsecond boundaries.
+- Copy only the H.264 video stream into a temporary MP4.
+- Set video and movie timescales to 24000.
+
+Stage 2:
+
+- Correct PTS and DTS using the setts bitstream filter.
+- Preserve presentation and decoding order.
+- Set packet duration to exactly 1000 timestamp units.
+- Use MP4 container color signalling.
+- Set color range to tv.
+- Enable faststart and write_colr.
+- Preserve negative decoding timestamps where required.
+- Do not use the h264_metadata bitstream filter.
+- Do not re-encode the video.
+
+Timestamp filter:
+
+    setts=pts=round(PTS/1000)*1000:dts=round(DTS/1000)*1000:duration=1000
+
+### Benchmark V6 evidence
+
+All five experiments passed strict verification.
+
+| Case | Frames | Correction time | Verification time |
+| --- | ---: | ---: | ---: |
+| standard | 360 | 0.7872 s | 4.125 s |
+| mixed-fractional | 256 | 0.5391 s | 3.138 s |
+| single-frame-stress | 24 | 0.1649 s | 0.405 s |
+| fractional-repetition | 128 | 0.4781 s | 1.801 s |
+| long-sequence | 1680 | 3.6419 s | 22.592 s |
+
+
+Verified properties:
+
+- Exact source-derived frame counts.
+- Identical decoded video frame SHA-256 sequences.
+- Exact 24 FPS average frame rate.
+- Strictly increasing DTS.
+- Exact CFR presentation timestamps.
+- Exact packet durations.
+- Exact video track duration.
+- Limited video color range.
+- Square pixels and YUV420P pixel format.
+- Zero measured PTS error.
+- Unchanged input files.
+
+### Limitations
+
+- Synthetic sources and the tested encoder settings only.
+- Decoded frame equality does not imply identical encoded packets.
+- Arbitrary H.264 bitstreams are not supported by this evidence.
+- Production must reject unsafe timestamp or profile inputs.
+- Additional B-frame and clip-boundary cases require testing.
+- Long storyboard resource usage remains to be measured.
+- Final audiovisual muxing requires independent verification.
