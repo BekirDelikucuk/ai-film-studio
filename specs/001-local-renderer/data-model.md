@@ -396,3 +396,88 @@ Derived properties:
 - These runtime models do not yet define a persisted cache schema.
 
 Phase C verification completed with 667 passing tests and 97% total coverage.
+
+## Phase F: T023 Persistent Domain Model Contract
+
+Status: Implemented and verified.
+
+RenderJob and RenderArtifact retain the fields defined
+in Sections 6 and 7, with the following implementation rules.
+
+### Shared validation
+
+- Use strict, frozen Pydantic models.
+- Reject unknown fields.
+- Require nonblank identifiers, paths and version strings.
+- Require lowercase 64-character SHA-256 hashes.
+- Store timezone-aware timestamps normalized to UTC.
+- Serialize timestamps using ISO 8601.
+- Perform no filesystem access from domain models.
+
+### RenderArtifact
+
+- Represents one completed intermediate MKV artifact.
+- Require positive integer frame_count and file_size_bytes.
+- Retain duration_seconds as Decimal metadata.
+- Frame count remains authoritative for timing.
+- Canonical duration equals frame_count divided by 24,
+  rounded to 12 decimal places using ROUND_HALF_EVEN.
+- Reject inconsistent duration metadata.
+- Use deterministic decimal string serialization.
+- Artifact records do not establish physical file validity.
+
+### RenderJob
+
+- Add required schema_version with supported value 1.0.
+- Preserve the existing RenderStatus enumeration.
+- Store completed_shots and artifacts as immutable tuples.
+- Serialize tuple collections as JSON arrays.
+- Reject duplicate completed shot identifiers.
+- Reject duplicate artifact shot identifiers.
+- Require completed_shots and artifact shot IDs to agree.
+- Require updated_at greater than or equal to created_at.
+- Require a nonblank error_message for failed jobs.
+- Permit failed_shot_id only for failed jobs.
+- Permit error_message for failed or cancelled jobs.
+- Pending jobs contain no completed artifacts.
+- Composing, verifying and completed jobs require
+  at least one completed artifact.
+- Validate normal lifecycle transitions explicitly.
+- Treat completed, failed and cancelled states as terminal
+  for the normal execution lifecycle.
+
+### Recovery boundary
+
+- Recovery is a separate operation owned by T026 and T027.
+- Interrupted jobs must revalidate all referenced artifacts.
+- Manifest status alone cannot establish artifact validity.
+- Cache validation and physical path authorization remain
+  infrastructure and application responsibilities.
+- Storyboard membership and total shot completion must
+  be checked by the application layer.
+- Do not introduce filesystem persistence in T023.
+
+### Implementation confirmation
+
+- RenderJob and RenderArtifact are implemented in domain/render_job.py.
+- Frame counts remain authoritative for timing.
+- Decimal duration metadata uses 12 fractional digits.
+- ISO 8601 timestamps with an explicit timezone are accepted
+  and normalized to UTC.
+- Explicit timestamp parsing resolves nested strict JSON validation.
+- Normal lifecycle operations return newly validated models.
+- No filesystem access occurs within the domain models.
+- Artifact records must be independently validated before reuse.
+
+### Verification
+
+- Production smoke: 26 passed.
+- Permanent domain tests: 368 passed.
+- Lifecycle transition matrix: 64 passed.
+- Combined domain regression: 606 passed.
+- Full project regression: 2253 passed.
+- Render job module coverage: 99%.
+- Overall project coverage: 97%.
+
+T023 is complete. Physical cache and recovery implementation
+remain pending in T024-T027.

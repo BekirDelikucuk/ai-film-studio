@@ -53,7 +53,7 @@
 
 ## Phase F - Cache and Recovery
 
-- [ ] T023: Implement RenderJob and RenderArtifact models.
+- [x] T023: Implement RenderJob and RenderArtifact models.
 - [ ] T024: Implement deterministic SHA-256 cache keys.
 - [ ] T025: Implement cached artifact storage and validation.
 - [ ] T026: Implement atomic JSON job manifests and recovery state.
@@ -1491,3 +1491,77 @@ Phase E acceptance:
 - Phase E media composition infrastructure: completed and verified.
 
 **Next task:** T023 - RenderJob and RenderArtifact domain models.
+
+### T023: RenderJob and RenderArtifact Completion Evidence
+
+Status: Implemented and verified.
+
+Production implementation:
+
+- domain/render_job.py
+- RenderArtifact persistent metadata model.
+- RenderJob persistent lifecycle model.
+- Canonical Decimal duration calculation.
+- Explicit manifest schema version 1.0.
+- Strict, frozen Pydantic validation.
+- Immutable artifact and completed-shot collections.
+- Validated lifecycle transitions.
+- Immutable artifact recording operations.
+- Completed shot and frame count properties.
+- SHA-256 digest validation.
+- Explicit ISO 8601 timestamp parsing and UTC normalization.
+- Nested JSON serialization and deserialization.
+
+Lifecycle acceptance:
+
+- All 64 source-target state combinations tested.
+- 15 permitted transitions accepted.
+- 49 prohibited transitions rejected.
+- Terminal states protected.
+- Completed artifacts preserved on failure and cancellation.
+- Duplicate artifact records rejected.
+- Invalid model instances revalidated.
+
+Serialization acceptance:
+
+- Standalone artifact JSON round trip passed.
+- Nested job JSON round trip passed.
+- JSON dictionary round trip passed.
+- UTC timestamp normalization passed.
+- Invalid timestamps rejected.
+- Canonical decimal string serialization passed.
+- Deterministic serialization passed.
+- Unsupported manifest schema versions rejected.
+
+Verification:
+
+- Production domain smoke: 26/26 passed.
+- RenderArtifact unit tests: 100 passed.
+- RenderJob unit tests: 197 passed.
+- Serialization regression tests: 71 passed.
+- Total permanent T023 tests: 368 passed.
+- Combined domain regression: 606 passed.
+- Full project regression: 2253 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Full regression execution time: 233.84 seconds.
+- Render job module branch-aware coverage: 99%.
+- Overall branch-aware coverage: 97%.
+- Ruff lint: passed.
+- Ruff format: 96 files compliant.
+- Mypy: 31 source files compliant.
+- Git diff check: passed.
+
+Known limitations:
+
+- Domain records do not prove physical artifact validity.
+- Filesystem authorization is an application responsibility.
+- Storyboard membership and complete-shot coverage require
+  application-level validation.
+- Physical cache storage remains within T025.
+- Atomic manifest persistence remains within T026.
+- Recovery and orchestration remain within T026 and T027.
+- Normal terminal states cannot be reopened using transition().
+- Recovery requires a separate validated operation.
+
+**Next task:** T024 - Deterministic SHA-256 Cache Keys.
