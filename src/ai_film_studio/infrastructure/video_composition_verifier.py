@@ -683,3 +683,57 @@ class FFmpegVideoCompositionVerifier:
 
         if cancel_event is not None and cancel_event.is_set():
             raise ProcessCancelledError("Video composition verification cancelled.")
+
+    def validate_track(
+        self,
+        path: Path,
+        *,
+        expected_frames: int,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> None:
+        """Validate an exact video track in an MP4 container.
+
+        The container may also contain an audio track.
+        Container stream-count validation belongs to the caller.
+        """
+
+        self._check_cancelled(cancel_event)
+
+        self._require(
+            type(expected_frames) is int and expected_frames > 0,
+            "Expected frame count must be a positive integer.",
+        )
+
+        self._require(
+            path.is_absolute()
+            and not path.drive.startswith("\\\\")
+            and path.suffix.lower() == ".mp4"
+            and path.is_file(),
+            "Video track must be an existing local MP4.",
+        )
+
+        stream, packets = self._inspect_video(
+            path,
+            cancel_event,
+        )
+
+        self._validate_profile(
+            stream,
+            profile,
+            expected_frames,
+        )
+
+        self._validate_exact_timeline(
+            stream,
+            packets,
+            expected_frames,
+            cancel_event,
+        )
+
+        self._require(
+            self._integer(stream.get("duration_ts")) == expected_frames * 1000,
+            "Video presentation duration mismatch.",
+        )
+
+        self._check_cancelled(cancel_event)

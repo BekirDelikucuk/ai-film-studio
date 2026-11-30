@@ -230,3 +230,36 @@ class AudioComposer(Protocol):
             ProcessCancelledError: If composition is cancelled.
         """
         ...
+
+
+class FinalMediaComposer(Protocol):
+    """Compose and publish a verified final audiovisual MP4."""
+
+    def compose(
+        self,
+        video_path: Path,
+        audio_path: Path,
+        output_path: Path,
+        *,
+        expected_frames: int,
+        profile: OutputProfile,
+        overwrite: bool = False,
+        cancel_event: Event | None = None,
+    ) -> Path:
+        """Remux verified tracks without additional encoding.
+
+        Paths must be authorized by the caller.
+        The expected frame count must be a positive integer.
+        Both presentation timelines must match the frame budget.
+        Existing output requires explicit overwrite authorization.
+        Final media must be verified before atomic publication.
+
+        Raises:
+            UnsafePathError: If publication paths are unsafe.
+            OutputExistsError: If replacement is not authorized.
+            RenderError: If final composition fails.
+            MediaValidationError: If final media validation fails.
+            ProcessTimeoutError: If execution exceeds its timeout.
+            ProcessCancelledError: If the operation is cancelled.
+        """
+        ...

@@ -440,3 +440,85 @@ positions. Reject unexpected encoder timing behavior.
 - Independent decoded PCM reference matched.
 - Strict packet and presentation timing verified.
 - Source and reference media remained unchanged.
+
+## Phase E: T022 Final Media and Atomic Publication Decision
+
+Status: Implemented and verified in production.
+
+Accepted prerequisite evidence:
+
+- T020 video composition completed and verified.
+- T021 audio composition completed and verified.
+- T021 controlled signal and audiovisual remux: 5/5 passed.
+- Production video and audio source hashes independently verified.
+- Production source duration: exactly 70 seconds per track.
+- Production video frame count: 1680.
+- Production audio sample count: 3360000 per channel.
+- Exact source audiovisual duration difference: zero.
+
+Selected remux approach:
+
+- Copy H.264 and AAC streams without additional encoding.
+- Preserve exact presentation timestamps.
+- Preserve compressed packet payloads.
+- Preserve codec configuration and trimming metadata.
+- Use the previously verified local FFmpeg remux configuration.
+
+Windows filesystem capability evidence:
+
+- Atomic no-overwrite publication: passed.
+- Published output survives staging cleanup: passed.
+- Existing destination protection: passed.
+- Authorized atomic replacement: passed.
+- Old hard-link content preservation: passed.
+- Safe directory replacement failure: passed.
+- Missing source preserves existing output: passed.
+- Existing media integrity: passed.
+- Temporary workspace cleanup: passed.
+- Capability acceptance: 9/9.
+
+Selected publication approach:
+
+- Validate media before publishing.
+- Use os.link for atomic no-replace publication.
+- Use os.replace for explicitly authorized replacement.
+- Recheck source and target safety at publication time.
+- Reject source and target aliases.
+- Do not fall back to deleting or copying over existing outputs.
+
+The capability experiment used isolated synthetic files.
+It does not establish crash durability or protection against
+hostile concurrent filesystem modification.
+
+Production implementation and all planned T022 acceptance tests completed.
+
+### Production confirmation
+
+- Final 70-second MP4 composition: passed.
+- Processing time: 13.991 seconds.
+- Video frames: 1680.
+- Audio samples per channel: 3360000.
+- Audiovisual track duration difference: zero.
+- Compressed packet integrity: verified.
+- Codec extradata integrity: verified.
+- Full audiovisual decoding: passed.
+- Atomic publication and source protection: verified.
+- Permanent unit and security tests: 213 passed.
+- Real audiovisual integration: 12 passed.
+- Full regression: 1885 passed.
+- Overall coverage: 97%.
+
+### Audio continuity confirmation
+
+- Source and final 70-second silence events matched.
+- Human playback confirmed the same source audio pattern.
+- Independent 30-second continuous stereo test passed.
+- Source and final decoded PCM were byte-identical.
+- All 600 channel windows passed the RMS threshold.
+- Both shot boundaries passed.
+- Minimum measured RMS: 4943.378.
+- Human playback confirmed uninterrupted sound.
+
+These experiments validate the tested local media composition
+configuration. They do not establish speech synthesis quality,
+cinematic quality, crash durability or ten-minute throughput.

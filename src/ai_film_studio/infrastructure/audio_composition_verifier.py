@@ -563,3 +563,60 @@ class FFmpegAudioCompositionVerifier:
 
         if cancel_event is not None and cancel_event.is_set():
             raise ProcessCancelledError("Audio composition verification cancelled.")
+
+    def validate_track(
+        self,
+        path: Path,
+        *,
+        expected_samples: int,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> None:
+        """Validate an exact AAC track in an MP4 container.
+
+        The container may also contain a video track.
+        Container stream-count validation belongs to the caller.
+        """
+
+        self._check_cancelled(cancel_event)
+
+        self._validate_sample_budget(expected_samples)
+
+        source = self._validate_path(path)
+
+        stream, packets = self._inspect_audio(
+            source,
+            cancel_event,
+        )
+
+        self._validate_timeline(
+            stream,
+            packets,
+            expected_samples,
+            profile,
+            cancel_event,
+        )
+
+        try:
+            with TemporaryDirectory(
+                prefix=".audio-verify-",
+                dir=source.parent,
+            ) as directory:
+                decoded = Path(directory) / "decoded.wav"
+
+                self._decode(
+                    source,
+                    decoded,
+                    cancel_event,
+                )
+
+                self._validate_decoded_pcm(
+                    decoded,
+                    expected_samples,
+                    cancel_event,
+                )
+
+        except OSError as exc:
+            raise MediaValidationError(f"Audio track verification failed: {exc}") from exc
+
+        self._check_cancelled(cancel_event)

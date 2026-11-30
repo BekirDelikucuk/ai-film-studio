@@ -1566,3 +1566,100 @@ Research acceptance:
 - Production benchmark: 70 seconds, 3360000 samples per channel.
 - Total production audio composition time: 4.056 seconds.
 - Exact AAC presentation timeline verified.
+
+### T022: Final Media Validation and Protected Publication Contract
+
+Status: Implemented and verified.
+
+Requirements:
+
+- FR-020: Prevent unauthorized output overwrites.
+- FR-021: Validate final media metadata.
+- FR-025: Produce final output using atomic file operations.
+- SC-009: Protect existing output files by default.
+
+Application contract:
+
+- Introduce a FinalMediaComposer application protocol.
+- Accept verified video-only and audio-only MP4 inputs.
+- Accept a positive integer expected video frame count.
+- Accept OutputProfile.
+- Accept explicit overwrite authorization, defaulting to false.
+- Accept an optional cancellation event.
+- Return the verified final MP4 path.
+- Require caller-authorized local filesystem boundaries.
+
+Composition contract:
+
+- Stage source files in an isolated local workspace.
+- Validate the video and audio presentation timelines.
+- Use FFmpeg stream-copy remuxing.
+- Do not perform additional video or audio encoding.
+- Preserve video and audio packet payload hashes.
+- Preserve codec extradata and exact presentation timestamps.
+- Preserve AAC priming and trailing padding semantics.
+- Preserve video color range and sample aspect ratio.
+- Use video track timescale 24000.
+- Use movie timescale 48000.
+- Enable edit lists, faststart and color metadata writing.
+- Disable automatic negative timestamp shifting.
+
+Final media verification:
+
+- Require exactly one video stream and one audio stream.
+- Require the approved final OutputProfile.
+- Require video SAR 1:1 and limited color range.
+- Require exactly the expected decoded video frame count.
+- Require exactly 2000 decoded audio samples per video frame.
+- Require zero presentation start for both streams.
+- Require exact track duration equality using rational arithmetic.
+- Verify packet timing, packet content and codec configuration.
+- Verify AAC priming and trailing padding.
+- Require complete audiovisual decoding before publication.
+- Do not use artificial trimming or padding to pass validation.
+
+Protected publication:
+
+- Introduce AtomicOutputPublisher as a separate infrastructure component.
+- Require absolute local MP4 paths.
+- Reject lexical traversal, symbolic links and detectable reparse points.
+- Reject non-regular source and destination files.
+- Reject source and destination aliases.
+- Require an existing destination parent directory.
+- Check output authorization before expensive composition.
+- Revalidate path safety immediately before publication.
+- Preserve an existing output unless overwrite is explicitly authorized.
+- Use atomic hard-link creation for no-replace publication.
+- Use os.replace for authorized replacement of an existing target.
+- Keep staging and destination on the same filesystem.
+- Check cancellation immediately before publication.
+- Never publish unverified final media.
+- Never delete an existing output before replacement.
+- Reject publication failures without unsafe fallback.
+
+Limitations:
+
+- Filesystem root authorization remains the caller's responsibility.
+- Detectable reparse point checks are defense in depth.
+- Hostile concurrent filesystem modification is outside MVP guarantees.
+- Atomic visibility does not imply crash-durable publication.
+- Compatible local filesystem support is required.
+- Publication is the final commit point of the media operation.
+- Cancellation cannot roll back an already committed publication.
+- Human review remains required before commercial publication.
+
+Production acceptance:
+
+- All three T022 production components implemented.
+- Public track validation interfaces implemented.
+- Permanent T022 tests: 225 passed.
+- Real audiovisual integration: 12/12 passed.
+- Full regression: 1885 passed, 97% coverage.
+- Production 70-second audiovisual composition: passed.
+- Exact video and audio track durations verified.
+- Packet payload and codec configuration preserved.
+- Protected atomic publication verified.
+- Source integrity and temporary cleanup verified.
+- Human playback review: passed.
+- Continuous 30-second audio acceptance: passed.
+- Phase E completed and verified.
