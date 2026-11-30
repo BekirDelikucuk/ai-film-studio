@@ -5,6 +5,7 @@ from threading import Event
 from typing import Protocol
 
 from ai_film_studio.domain.media import MediaMetadata
+from ai_film_studio.domain.models import OutputProfile, Shot
 
 
 class PathResolver(Protocol):
@@ -103,5 +104,71 @@ class MediaDecodeValidator(Protocol):
             MediaValidationError: If decoding fails.
             ProcessTimeoutError: If decoding exceeds its timeout.
             ProcessCancelledError: If decoding is cancelled.
+        """
+        ...
+
+
+class VideoRenderer(Protocol):
+    """Render normalized video-only shot intermediates."""
+
+    def render(
+        self,
+        shot: Shot,
+        image_path: Path,
+        output_path: Path,
+        *,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> Path:
+        """Render and verify a video-only intermediate.
+
+        Input and output paths must be authorized by the caller.
+
+        Raises:
+            RenderError: If rendering fails.
+            OutputExistsError: If the output already exists.
+            MediaValidationError: If verification fails.
+            ProcessTimeoutError: If execution exceeds its timeout.
+            ProcessCancelledError: If rendering is cancelled.
+        """
+        ...
+
+
+class AudioNormalizer(Protocol):
+    """Normalize local audio to exact frame-based PCM WAV."""
+
+    def normalize(
+        self,
+        audio_path: Path | None,
+        output_path: Path,
+        *,
+        duration_frames: int,
+        cancel_event: Event | None = None,
+    ) -> Path:
+        """Normalize audio or generate silence.
+
+        Paths must be authorized by the caller.
+        Existing output files must not be overwritten.
+        """
+        ...
+
+
+class CompleteShotRenderer(Protocol):
+    """Render and verify a complete intermediate audiovisual shot."""
+
+    def render(
+        self,
+        shot: Shot,
+        image_path: Path,
+        audio_path: Path | None,
+        output_path: Path,
+        *,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> Path:
+        """Create a verified MKV with normalized video and PCM audio.
+
+        Paths must be authorized by the caller.
+        Existing destination files must not be replaced.
         """
         ...

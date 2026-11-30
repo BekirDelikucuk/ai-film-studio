@@ -581,6 +581,74 @@ Use exact frame counts.
 
 Normalize audio and generate silence when needed.
 
+### T015: Static Shot Rendering
+
+Introduce the VideoRenderer protocol in application/ports.py.
+
+Implement FFmpegShotRenderer in infrastructure/shot_renderer.py.
+
+Rendering requirements:
+
+- Accept a validated local PNG or JPEG image.
+- Accept an authoritative positive integer frame count.
+- Accept an immutable OutputProfile.
+- Support CameraMotion.STATIC.
+- Reject unsupported camera motions until implemented.
+- Preserve the source image aspect ratio.
+- Scale the source image to cover the target dimensions.
+- Apply centered cropping.
+- Produce square pixels using SAR 1:1.
+- Use CPU-based libx264 encoding.
+- Produce H.264 video at 1920x1080 and 24 FPS.
+- Use the configured CRF and encoder preset.
+- Use the yuv420p pixel format.
+- Produce an intermediate video-only Matroska file.
+- Render the exact requested video frame count.
+- Execute FFmpeg through ProcessRunner.
+- Use local file protocol restrictions.
+- Preserve timeout and cancellation exceptions.
+- Prevent unauthorized output overwrites.
+- Render to a temporary file before publishing.
+- Validate intermediate metadata and counted video frames.
+- Perform full decoding verification before publishing.
+- Remove temporary rendering files after success or failure.
+- Preserve the original source image.
+
+Input and output filesystem authorization remains the caller's responsibility.
+
+Audio rendering is deferred to T018 and T019.
+
+Zoom and pan rendering are deferred to T016 and T017.
+
+Final MP4 publication and overwrite authorization remain separate responsibilities.
+
+#### Static Rendering Hardening
+
+- Stage the validated source image in a private temporary workspace.
+- Copy source bytes without modifying the original image.
+- Use a controlled input filename with a supported image extension.
+- Select png_pipe or jpeg_pipe explicitly.
+- Restrict input protocols to file.
+- Remove staged source files during workspace cleanup.
+- Verify literal pattern-like filenames through integration tests.
+- Normalize source color range to limited-range video.
+- Use scale out_range=tv and explicitly signal limited-range output.
+- Encode normalized yuv420p video.
+- Verify the exact counted video frame count.
+- Reject unexpected codecs, dimensions, frame rates, pixel formats and streams.
+- Verify output metadata and full decoding before publication.
+- Publish verified intermediates using atomic no-replace hard-link creation.
+- Reject output conflicts occurring during rendering.
+- Check cancellation immediately before publication.
+- Preserve existing destination content.
+- Test literal image filenames containing sequence-pattern characters.
+
+Hard-link publication requires a compatible local filesystem.
+
+Filesystem authorization remains the caller's responsibility. Hostile concurrent filesystem modification, crash-durable publication and guaranteed cleanup after operating-system failures remain outside this task's scope.
+
+Runtime sample aspect ratio and color range metadata validation remain pending; these properties are checked through integration tests.
+
 ### Phase E: Video Composition
 
 Combine shots in storyboard order.
@@ -890,3 +958,468 @@ All relevant tests must pass before a task is marked complete.
 ## 16. Out of Scope
 
 Do not implement Ollama, ComfyUI, Kokoro, CapCut, REST API, GUI, character management or AI video generation in this feature.
+
+### T016: Zoom Rendering Implementation Contract
+
+- Extend the existing FFmpegShotRenderer.
+- Support CameraMotion.ZOOM_IN and CameraMotion.ZOOM_OUT.
+- Use a fixed zoom range of 1.00 to 1.15.
+- Apply smoothstep frame-based interpolation.
+- Anchor zoom movements to the image center.
+- Use a 4x working canvas (7680x4320) to reduce pixel quantization.
+- Decode the source image once for animated zoom shots.
+- Generate the requested frame count using zoompan.
+- Preserve the static rendering path for single-frame shots.
+- Preserve the normalized 1920x1080 output profile.
+- Preserve exact requested video frame counts.
+- Handle single-frame shots as unzoomed static images.
+- Preserve source staging and explicit demuxer selection.
+- Preserve limited-range color normalization.
+- Preserve metadata and full decode verification.
+- Preserve timeout and cancellation behavior.
+- Preserve atomic no-replace publication.
+- Continue rejecting unsupported pan movements.
+
+Verification:
+
+- Test zoom-in and zoom-out direction.
+- Test first, middle and final frame geometry.
+- Test single-frame zoom requests.
+- Test exact frame counts.
+- Test normalized output metadata.
+- Preserve all static rendering regression tests.
+- Benchmark real CPU-based zoom rendering.
+
+Status: Proposed implementation decisions pending verification.
+
+#### T016 Anti-Jitter Benchmark Decision
+
+- 2x zoom-in: slight visible jitter.
+- 2x zoom-out: slight visible jitter.
+- 4x zoom-in: no visible jitter observed.
+- 4x zoom-out: no visible jitter observed.
+- 4x zoom-in render time: 2.387 seconds.
+- 4x zoom-in verified time: 2.800 seconds.
+- 4x zoom-out render time: 2.306 seconds.
+- 4x zoom-out verified time: 2.737 seconds.
+- Both outputs contain exactly 120 frames at 24 FPS.
+- Metadata, full decode and source integrity checks passed.
+
+Decision: Select 4x supersampling for zoom rendering.
+
+Synthetic-source peak memory benchmarks are completed.
+Photorealistic source benchmarks remain pending.
+
+#### T016 Final Implementation Decision
+
+- Use 4x supersampling for animated zoom rendering.
+- Center-crop the source before large-canvas scaling.
+- Preserve the original static rendering path.
+- Decode animated source images once.
+- Generate exact frame counts with zoompan.
+- Preserve smoothstep interpolation and center anchoring.
+- Preserve limited-range yuv420p output.
+- Preserve existing verification and atomic publication.
+
+Acceptance evidence:
+
+- Full regression: 713 passed.
+- All four production visual acceptance cases passed.
+- No visible jitter observed in the tested outputs.
+- FFmpeg observed peak working set: 811.45 MiB.
+- Benchmark exit code: 0.
+
+Status: Implemented and verified within the tested MVP scope.
+
+### T017: Pan Rendering Implementation Contract
+
+- Extend the existing FFmpegShotRenderer.
+- Support CameraMotion.PAN_LEFT and CameraMotion.PAN_RIGHT.
+- Use a fixed zoom factor of 1.15 for animated pan shots.
+- Use a 4x working canvas.
+- Center-crop before large-canvas scaling.
+- Use frame-based smoothstep interpolation.
+- Move the camera horizontally across the available crop range.
+- Keep the vertical camera position centered.
+- Define pan direction according to camera movement.
+- Prevent black borders and exposed canvas areas.
+- Preserve exact requested frame counts.
+- Use the static path for single-frame requests.
+- Preserve all existing static and zoom behavior.
+- Preserve source integrity and temporary workspace cleanup.
+- Preserve normalized output metadata.
+- Preserve timeout and cancellation propagation.
+- Preserve atomic no-replace publication.
+
+Verification:
+
+- Test pan-left and pan-right direction.
+- Test first, middle and final frame positions.
+- Test constant zoom throughout animated pan shots.
+- Test vertical center stability.
+- Test single-frame and two-frame requests.
+- Test landscape and portrait sources.
+- Test extreme aspect ratios.
+- Preserve all existing rendering regression tests.
+- Benchmark CPU performance and observed memory usage.
+- Perform visual acceptance checks.
+
+Status: Proposed implementation decisions pending verification.
+
+#### T017 Final Implementation Decision
+
+- Support all five defined camera movements.
+- Use 4x supersampling for animated pan rendering.
+- Use a fixed 1.15 zoom factor.
+- Apply horizontal smoothstep interpolation.
+- Preserve the vertical center position.
+- Preserve the source pre-crop optimization.
+- Preserve single-frame static fallback.
+- Preserve existing media verification and publication behavior.
+
+Acceptance evidence:
+
+- Full regression: 727 passed.
+- Renderer tests: 60 passed.
+- All four production visual acceptance cases passed.
+- No visible jitter observed in tested outputs.
+- FFmpeg observed peak working set: 800.30 MiB.
+- Benchmark exit code: 0.
+
+Status: Implemented and verified within the tested MVP scope.
+
+### T018: Audio Normalization Implementation Contract
+
+Architecture:
+
+- Introduce an AudioNormalizer application protocol.
+- Implement an FFmpegAudioNormalizer infrastructure adapter.
+- Reuse FFmpegDiscovery and ProcessRunner.
+- Reuse existing media probe and decode validation adapters.
+- Keep video rendering and audio normalization separate.
+- Combine normalized media in T019.
+
+Audio profile:
+
+- WAV intermediate container.
+- PCM signed 16-bit little-endian audio.
+- 48000 Hz sample rate.
+- Two channels with stereo layout.
+- Exactly 2000 samples per video frame per channel.
+- No AAC encoding at this stage.
+- No loudness normalization or audio mixing.
+
+Timing:
+
+- Derive target sample count from integer video frame count.
+- Reject invalid or non-positive frame counts.
+- Reject source audio longer than the shot duration.
+- Generate exact-duration silence for missing audio.
+- Normalize valid source audio to the intermediate profile.
+- Pad shorter audio with trailing silence.
+- Preserve exact target sample counts.
+- Do not silently truncate longer source audio.
+
+Resource and safety requirements:
+
+- Process audio locally without network services.
+- Accept only validated local WAV input.
+- Preserve source file integrity.
+- Preserve existing output files.
+- Use temporary workspaces before publication.
+- Verify intermediate output before publication.
+- Preserve timeout and cancellation propagation.
+- Clean temporary files after failures.
+- Avoid loading complete audio files into memory.
+
+Verification:
+
+- Validate exact sample count using WAV metadata.
+- Validate readable PCM sample data.
+- Validate codec, sample rate and channel count.
+- Perform full media decode verification.
+- Test missing audio and generated silence.
+- Test shorter and exact-duration audio.
+- Test rejection of longer audio.
+- Test mono and stereo PCM input.
+- Test 24000 Hz and 44100 Hz resampling.
+- Test single-frame and non-integer-second shot durations.
+- Test malformed input and existing output protection.
+- Test timeout and cancellation propagation.
+- Perform real FFmpeg integration tests.
+- Benchmark representative audio normalization operations.
+
+Status: Proposed implementation decisions pending verification.
+
+#### T018 Short Audio Resampling Defect
+
+Observed behavior:
+
+- PCM bit depth conversion: 8 of 8 passed.
+- Truncated WAV rejection: Passed.
+- Very short audio preservation: 3 of 10 passed.
+- Seven nonzero short audio sources became complete silence.
+- Output sample count and technical format remained valid.
+
+Proposed fix:
+
+- Preserve the existing pipeline for normal-length audio.
+- Pre-pad resampled sources shorter than 1024 input samples.
+- Resample to the normalized 48000 Hz profile.
+- Calculate the converted source sample budget using integer
+  ceiling division.
+- Trim temporary resampling padding to that sample budget.
+- Apply final shot-duration padding and exact sample trimming.
+- Preserve source files and existing publication safeguards.
+
+Limitations:
+
+- Resampling and bit depth conversion are not lossless.
+- Arbitrary source waveform preservation is not guaranteed.
+- The short-input threshold requires local verification.
+
+Status: Implemented and verified on Windows.
+
+#### T018 Final Implementation Decision
+
+- Retain the separate AudioNormalizer application protocol.
+- Use FFmpegAudioNormalizer as the local infrastructure adapter.
+- Normalize audio to stereo PCM s16le WAV at 48000 Hz.
+- Calculate all shot-duration sample budgets using integer arithmetic.
+- Generate silence for missing audio.
+- Pad shorter audio and reject longer source audio.
+- Preserve compatible stereo PCM samples.
+- Retain the 1024-input-sample pre-padding threshold.
+- Apply integer ceiling division to short resampled source budgets.
+- Preserve existing local processing and publication safeguards.
+- Defer AAC encoding until final video composition.
+
+Acceptance evidence:
+
+- Audio normalizer tests: 99 passed.
+- Very short audio tests: 25 passed.
+- Resampling threshold tests: 12 passed.
+- Full regression: 826 passed.
+- Audio normalizer coverage: 94%.
+- Total project coverage: 94%.
+
+Status: Implemented and verified within the tested MVP scope.
+
+### T019: Complete Shot Rendering Implementation Contract
+
+Architecture:
+
+- Reuse the verified VideoRenderer application protocol.
+- Reuse the verified AudioNormalizer application protocol.
+- Introduce a complete shot rendering abstraction.
+- Compose video rendering, audio normalization and local muxing.
+- Execute media processing sequentially.
+- Keep final storyboard composition outside this task.
+
+Intermediate media profile:
+
+- Matroska MKV container.
+- Exactly one H.264 video stream.
+- Exactly one PCM s16le audio stream.
+- 1920x1080 resolution.
+- 24 frames per second.
+- yuv420p pixel format.
+- Square pixels and limited video color range.
+- 48000 Hz stereo audio.
+- Exactly 2000 audio samples per video frame per channel.
+- Preserve normalized video and audio streams through stream copy.
+- No additional lossy encoding during shot muxing.
+
+Timing and synchronization:
+
+- Treat integer video frame count as authoritative.
+- Derive exact PCM sample count from frame count.
+- Do not use approximate duration as the sole acceptance criterion.
+- Do not silently truncate streams with shortest-duration muxing.
+- Verify actual Matroska timestamp behavior.
+- Verify decoded PCM sample count after muxing.
+- Verify decoded audio content against normalized PCM.
+- Investigate timestamp rounding before final composition.
+
+Safety and resource requirements:
+
+- Reuse authorized local asset paths.
+- Use isolated temporary workspaces.
+- Preserve original source files.
+- Preserve existing output files.
+- Execute FFmpeg with local protocol restrictions.
+- Propagate timeouts and cancellation.
+- Clean temporary artifacts after failures.
+- Verify complete intermediate media before publication.
+- Publish without replacing an existing destination.
+- Avoid additional GPU requirements and paid services.
+
+Verification:
+
+- Test all five camera movements.
+- Test shots without source audio.
+- Test shorter and exact-duration audio.
+- Test one-frame and non-integer-second shots.
+- Test source audio rejection and rendering failures.
+- Verify exact video frame counts.
+- Verify exact decoded PCM sample counts.
+- Verify normalized PCM preservation after muxing.
+- Verify video and audio metadata.
+- Perform full media decode verification.
+- Inspect timestamp rounding and synchronization.
+- Benchmark representative complete shots.
+- Perform visual and auditory acceptance checks.
+
+Status: Proposed implementation decisions pending verification.
+
+#### T019 Playback Compatibility Decision
+
+Observed behavior:
+
+- Normalized WAV audio playback succeeded.
+- Intermediate MKV video playback succeeded.
+- Intermediate MKV audio was not audible in the tested player.
+- Extracted PCM audio matched the normalized source SHA-256.
+- Independent complete-shot full decode verification passed.
+- H.264 and AAC MP4 playback succeeded according to user acceptance.
+
+Decision:
+
+- Retain Matroska with H.264 video and PCM s16le audio
+  as the intermediate shot format.
+- Retain MP4 with H.264 video and AAC audio
+  as the final delivery format.
+- Avoid unnecessary lossy intermediate audio encoding.
+- Treat intermediate playback compatibility separately
+  from media content integrity.
+- Use temporary MP4 previews when required for human review.
+
+Limitations:
+
+- The exact player compatibility issue has not been isolated.
+- MP4 playback acceptance is based on user observation.
+- Final storyboard synchronization remains pending.
+
+Status: Intermediate media architecture retained.
+
+
+#### T019 Verified Muxing Decisions
+
+Independent benchmark results:
+
+- Eight complete shot scenarios passed.
+- All five camera motions verified.
+- Exact video frame counts and PCM sample counts verified.
+- Decoded PCM SHA-256 matched in all eight cases.
+- H.264 packet and extradata hashes matched in all eight cases.
+- Video presentation timestamps were preserved.
+- Square pixels and limited color range verified.
+- Video and audio time bases were 1/1000.
+- Maximum video PTS error: 0.333334 milliseconds.
+- Maximum audio PTS error: 0.333334 milliseconds.
+- Maximum calculated track end difference: 0.333334 milliseconds.
+- Maximum container duration error: 0.666667 milliseconds.
+
+Production acceptance criteria:
+
+- Exact frame and sample counts.
+- Exact video packet and codec extradata hash preservation.
+- Exact decoded PCM hash preservation.
+- Zero initial presentation timestamps.
+- Maximum video and audio PTS error: 0.5 milliseconds.
+- Maximum calculated track end difference: 1 millisecond.
+- Maximum container duration error: 1 millisecond.
+- Full media decode verification.
+- No-replace publication after successful verification.
+
+Architecture:
+
+- CompleteShotRenderer application protocol.
+- FFmpegCompleteShotRenderer infrastructure adapter.
+- Separate complete shot verification component.
+- Sequential processing with isolated temporary workspace.
+- No additional dependencies.
+
+Status: Independent benchmark verified.
+Production implementation pending verification.
+
+Multi-shot cumulative timing verification remains in Phase E.
+
+
+### Phase D Final Hardening and Resource Evidence
+
+Implemented and verified:
+
+- Static rendering crops the source before scaling.
+- Extreme aspect ratio and single-frame inputs verified.
+- Strict packet JSON parsing rejects duplicate keys.
+- Non-standard JSON numeric constants are rejected.
+- Stream indices and PCM packet size types are validated.
+- FFprobe packet output is restricted to required fields.
+- Cancellation checks are performed in timestamp loops.
+- Runtime complete shot validation includes square pixels
+  and limited video color range.
+
+Production resource benchmark:
+
+| Case | Duration | Processing time | Realtime factor |
+| --- | ---: | ---: | ---: |
+| Extreme landscape | 10 s | 2.492 s | 4.013 |
+| Extreme portrait | 10 s | 2.628 s | 3.805 |
+| Landscape zoom | 10 s | 6.279 s | 1.593 |
+| Portrait pan | 10 s | 6.169 s | 1.621 |
+| Long zoom | 30 s | 18.670 s | 1.607 |
+| Total | 70 s | 36.238 s | 1.932 |
+
+Resource observations:
+
+- FFmpeg sampled peak working set: 813.91 MiB.
+- FFprobe sampled peak working set: 42.95 MiB.
+- Python sampled peak working set: 38.79 MiB.
+- Memory sampling cycles: 220.
+- Five production benchmark scenarios passed.
+- Source integrity and temporary cleanup passed.
+- Benchmark exit code: 0.
+
+Limitations:
+
+- Synthetic images do not represent all photorealistic sources.
+- Sampled process peaks are not aggregate system memory usage.
+- Short-lived processes may be missed by the sampler.
+- Packet JSON remains buffered in memory.
+- Cancellation is cooperative, not instantaneous.
+- Standalone video renderer metadata does not independently
+  enforce sample aspect ratio and color range.
+  Complete shot verification enforces both before publication.
+- Multi-shot cumulative timing is deferred to Phase E.
+- Fully disconnected offline acceptance remains pending.
+- Atomic no-replace publication requires hard-link support.
+
+Status: Production resource benchmark and final regression verified.
+Phase D implementation and acceptance completed.
+
+
+### Phase D Completion Record
+
+Status: Completed.
+
+All five Phase D implementation tasks are complete:
+
+- T015: Static shot rendering.
+- T016: Zoom camera movements.
+- T017: Pan camera movements.
+- T018: Audio normalization and silence generation.
+- T019: Verified complete shot rendering.
+
+Final regression: 1046 passed.
+Overall coverage: 97%.
+
+The production intermediate media pipeline is accepted
+for the tested synthetic-source scenarios.
+
+Final MP4 composition, cumulative synchronization,
+cache orchestration and pilot film acceptance remain
+outside the completed Phase D scope.
+
+Next phase: Phase E - Video Composition.
+Next task: T020 - Ordered Video Composition.

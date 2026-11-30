@@ -36,7 +36,7 @@ Represents the complete input required to render a video.
 ### Derived Properties
 
 - frame_count
-- total_duration_seconds
+- duration_seconds
 - has_audio
 
 Derived properties must not be accepted as authoritative input.

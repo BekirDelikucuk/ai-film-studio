@@ -39,11 +39,11 @@
 
 ## Phase D - Shot Rendering
 
-- [ ] T015: Implement static image rendering with exact frame counts.
-- [ ] T016: Implement zoom-in and zoom-out camera movements.
-- [ ] T017: Implement pan-left and pan-right camera movements.
-- [ ] T018: Implement silence generation, audio normalization and audio padding.
-- [ ] T019: Implement complete shot rendering with normalized video and intermediate audio.
+- [x] T015: Implement static image rendering with exact frame counts.
+- [x] T016: Implement zoom-in and zoom-out camera movements.
+- [x] T017: Implement pan-left and pan-right camera movements.
+- [x] T018: Implement silence generation, audio normalization and audio padding.
+- [x] T019: Implement complete shot rendering with normalized video and intermediate audio.
 
 ## Phase E - Video Composition
 
@@ -843,3 +843,350 @@ Phase C — Media Infrastructure.
 - Authorized filesystem containment remains the caller's responsibility.
 
 **Next task:** T015 — Static Shot Rendering.
+
+### T015 - Static Shot Rendering Completion Evidence
+
+**Status:** Completed
+
+**Implemented components:**
+
+- VideoRenderer application protocol.
+- FFmpegShotRenderer infrastructure adapter.
+- Safe source image staging.
+- Explicit PNG and JPEG demuxer selection.
+- Aspect-ratio-preserving Lanczos scaling.
+- Center cropping and square-pixel output.
+- Limited-range color normalization.
+- Exact frame-based rendering.
+- CPU-based libx264 encoding.
+- Video-only MKV intermediates.
+- Metadata and full decode verification.
+- Atomic no-replace publication.
+- Timeout and cancellation propagation.
+- Temporary workspace cleanup.
+
+**Verification results:**
+
+- Unit tests: 26 passed.
+- Integration tests: 6 passed.
+- Full regression: 699 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: Passed.
+- Ruff format: 56 files.
+- Mypy: 35 files without issues.
+- Shot renderer coverage: 80%.
+- Total project coverage: 95%.
+- Literal filename protection: Passed.
+- Output conflict protection: Passed.
+- Source preservation: Passed.
+- Cancellation before publication: Passed.
+
+**Real rendering benchmark:**
+
+- Resolution: 1920x1080.
+- Frame rate: 24 FPS.
+- Frame count: 120.
+- Duration: 5 seconds.
+- Video codec: H.264.
+- Pixel format: yuv420p.
+- File size: 23585 bytes.
+- Render and verification time: 0.965 seconds.
+- Source integrity: Passed.
+
+**Known limitations:**
+
+- Static camera motion only.
+- Audio rendering deferred to T018 and T019.
+- Runtime SAR and color range metadata validation pending.
+- Hard-link publication requires a compatible filesystem.
+- Additional filesystem error branch coverage remains pending.
+- Hostile concurrent filesystem changes are outside MVP scope.
+- Benchmark uses a simple synthetic image.
+- Disconnected-network acceptance remains pending.
+
+**Next task:** T016 ? Zoom In / Zoom Out Rendering.
+
+### T016: Zoom Rendering Completion Evidence
+
+**Status:** Completed
+
+**Implemented components:**
+
+- Zoom-in and zoom-out camera movements.
+- Frame-based smoothstep interpolation.
+- Fixed zoom range from 1.00 to 1.15.
+- Center-anchored camera movement.
+- 4x supersampling using a 7680x4320 working canvas.
+- Source pre-cropping before animated scaling.
+- Exact frame-based video generation.
+- Static fallback for single-frame shots.
+- Preservation of existing validation and publication behavior.
+
+**Verification results:**
+
+- Renderer unit tests: 28 passed.
+- Renderer integration tests: 18 passed.
+- Renderer total: 46 passed.
+- Full regression: 713 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Total project coverage: 95%.
+- Shot renderer coverage: 81%.
+- Ruff lint: Passed.
+- Ruff format: 56 files.
+- Mypy: 21 files without issues.
+- Extreme aspect ratio tests: 4 passed.
+
+**Production benchmark:**
+
+- Landscape zoom-in, 120 frames: 2.706 seconds.
+- Landscape zoom-out, 120 frames: 2.769 seconds.
+- Portrait zoom-in, 240 frames: 4.998 seconds.
+- Portrait zoom-out, 240 frames: 5.045 seconds.
+- FFmpeg observed peak working set: 811.45 MiB.
+- FFprobe observed peak working set: 42.79 MiB.
+- Process samples: 146.
+- Benchmark exit code: 0.
+
+**Visual acceptance:**
+
+- Landscape zoom-in: No visible jitter observed.
+- Landscape zoom-out: No visible jitter observed.
+- Portrait zoom-in: No visible jitter observed.
+- Portrait zoom-out: No visible jitter observed.
+
+**Known limitations:**
+
+- Benchmarks use synthetic source images.
+- Memory measurements are sampled observations,
+  not guaranteed upper bounds.
+- Photorealistic source benchmarks remain pending.
+- Static rendering resource hardening remains pending.
+- Runtime SAR and color range validation remain pending.
+- Pan movements are not yet supported.
+
+**Next task:** T017 - Pan Left / Pan Right Rendering.
+
+### T017: Pan Rendering Completion Evidence
+
+**Status:** Completed
+
+**Implemented components:**
+
+- Pan-left and pan-right camera movements.
+- Fixed 1.15 zoom factor during animated pan shots.
+- Frame-based smoothstep interpolation.
+- Horizontal camera movement with fixed vertical center.
+- 4x supersampling using a 7680x4320 working canvas.
+- Source pre-cropping before animated scaling.
+- Static fallback for single-frame shots.
+- Exact frame counts and normalized video output.
+- Preservation of source integrity and atomic publication.
+
+**Verification results:**
+
+- Renderer unit tests: 30 passed.
+- Renderer integration tests: 30 passed.
+- Renderer total: 60 passed.
+- Full regression: 727 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Total project coverage: 94%.
+- Shot renderer coverage: 81%.
+- Real pan geometry tests: 8 passed.
+- Extreme aspect ratio tests: 8 passed.
+- Ruff lint and format: Passed.
+- Mypy: 21 files without issues.
+
+**Production benchmark:**
+
+- Landscape pan-left, 120 frames: 2.963 seconds.
+- Landscape pan-right, 120 frames: 2.779 seconds.
+- Portrait pan-left, 240 frames: 5.076 seconds.
+- Portrait pan-right, 240 frames: 6.831 seconds.
+- FFmpeg observed peak working set: 800.30 MiB.
+- FFprobe observed peak working set: 42.77 MiB.
+- Process samples: 171.
+- Job state: Completed.
+- Benchmark exit code: 0.
+
+**Visual acceptance:**
+
+- Landscape pan-left: No visible jitter observed.
+- Landscape pan-right: No visible jitter observed.
+- Portrait pan-left: No visible jitter observed.
+- Portrait pan-right: No visible jitter observed.
+- Camera movement directions: Passed.
+- Black border checks: Passed.
+- Vertical center stability: Passed.
+- Constant zoom factor: Passed.
+
+**Known limitations:**
+
+- Benchmarks use synthetic source images.
+- Memory measurements are sampled observations.
+- Photorealistic source benchmarks remain pending.
+- Static rendering resource hardening remains pending.
+- Runtime SAR and color range validation remain pending.
+- Additional renderer error-path coverage remains pending.
+
+**Next task:** T018 - Audio Normalization.
+
+### T018: Audio Normalization Completion Evidence
+
+**Status:** Completed
+
+**Implemented components:**
+
+- AudioNormalizer application protocol.
+- FFmpegAudioNormalizer infrastructure adapter.
+- Exact-duration silence generation.
+- PCM WAV input normalization.
+- Mono-to-stereo channel conversion.
+- 48000 Hz sample rate conversion.
+- Signed 16-bit little-endian PCM output.
+- Exact 2000 audio samples per video frame per channel.
+- Trailing silence padding.
+- Rejection of source audio longer than the shot.
+- Integer sample-based duration calculations.
+- Source staging and integrity preservation.
+- Temporary workspace cleanup.
+- No-replace atomic publication.
+- Timeout and cancellation propagation.
+- WAV size limit enforcement.
+- Metadata and full decode verification.
+
+**Short audio defect resolution:**
+
+- Seven short audio cases originally became complete silence.
+- Pre-pad resampled inputs shorter than 1024 samples.
+- Calculate the converted sample budget using integer ceiling division.
+- Remove temporary padding before final shot-duration padding.
+- All seven original failing cases now pass.
+- Exact sample boundary tests passed.
+
+**Verification results:**
+
+- Audio normalizer unit tests: 36 passed.
+- Audio normalizer integration tests: 63 passed.
+- Audio normalizer total: 99 passed.
+- Very short audio tests: 25 passed.
+- Resampling threshold tests: 12 passed.
+- PCM bit depth conversion tests: 8 passed.
+- Truncated WAV rejection: Passed.
+- Full regression: 826 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Audio normalizer coverage: 94%.
+- Total project coverage: 94%.
+- Ruff lint and format: Passed.
+- Mypy: 22 files without issues.
+
+**Production smoke benchmark before short-input hardening:**
+
+- Five-second silence: 0.170 seconds.
+- Mono 24 kHz normalization: 0.180 seconds.
+- Mono 44.1 kHz normalization: 0.181 seconds.
+- Exact stereo PCM: 0.191 seconds.
+- One-frame silence: 0.119 seconds.
+- One-frame audio: 0.118 seconds.
+- Fractional-duration audio: 0.133 seconds.
+- Smoke test exit code: 0.
+
+**Known limitations:**
+
+- Benchmarks use synthetic PCM test signals.
+- Resampling and bit depth conversion are not lossless.
+- Arbitrary waveform preservation is not guaranteed.
+- Input WAV support is limited to validated classic PCM.
+- File staging and initial input validation are not
+  immediately interruptible during all operations.
+- Loudness normalization and audio mixing are out of scope.
+- Audio and video container synchronization is pending T019.
+
+**Next task:** T019 - Complete Shot Rendering.
+
+
+### T019: Complete Shot Rendering Completion Evidence
+
+Status: Completed.
+
+Implemented components:
+
+- CompleteShotRenderer application protocol.
+- FFmpegCompleteShotRenderer production adapter.
+- FFmpegCompleteShotVerifier production adapter.
+- Sequential audio normalization and video rendering.
+- Lossless stream-copy MKV muxing.
+- Mandatory integrity verification before publication.
+- Atomic no-replace output publication.
+
+Verified intermediate profile:
+
+- Matroska container.
+- H.264 video, 1920x1080, 24 FPS.
+- YUV420P, square pixels, limited color range.
+- PCM signed 16-bit little-endian stereo audio.
+- Audio sample rate: 48000 Hz.
+- Exactly 2000 audio samples per channel per video frame.
+
+Integrity acceptance:
+
+- Exact video frame counts.
+- Exact PCM sample counts.
+- H.264 packet SHA-256 preservation.
+- H.264 extradata SHA-256 preservation.
+- Decoded PCM SHA-256 preservation.
+- Video presentation timestamp preservation.
+- Video and audio PTS tolerance: 0.5 milliseconds.
+- Track end difference tolerance: 1 millisecond.
+- Container duration tolerance: 1 millisecond.
+- Full media decode verification.
+
+Test evidence:
+
+- Independent complete shot benchmark: 8/8 passed.
+- Complete shot renderer unit tests: 25 passed.
+- Complete shot verifier packet tests: 35 passed.
+- Complete shot verifier workflow tests: 46 passed.
+- Real complete shot integration tests: 33 passed.
+- Static geometry hardening tests: 16 passed.
+- Packet JSON hardening tests: 50 passed.
+- Critical error path tests: 15 passed.
+
+Resource acceptance:
+
+- Production benchmark: 5/5 passed.
+- Total rendered media duration: 70 seconds.
+- Total measured processing time: 36.238 seconds.
+- Aggregate realtime factor: 1.932.
+- FFmpeg sampled peak working set: 813.91 MiB.
+- FFprobe sampled peak working set: 42.95 MiB.
+- Python sampled peak working set: 38.79 MiB.
+
+Final Phase D regression:
+
+- 1046 tests passed.
+- Zero failed or skipped tests.
+- Overall coverage: 97%.
+- Shot renderer coverage: 89%.
+- Audio normalizer coverage: 96%.
+- Complete shot renderer coverage: 100%.
+- Complete shot verifier coverage: 99%.
+
+Remaining limitations:
+
+- Photorealistic source performance remains unverified.
+- Sampled memory peaks are not hard resource limits.
+- Packet JSON is buffered in memory.
+- Cancellation is cooperative.
+- Hard-link publication requires filesystem support.
+- Fully disconnected offline acceptance remains pending.
+- Multi-shot composition and cumulative timing remain
+  within Phase E scope.
+
+Phase D: Completed.
+Feature 001 completed tasks: 19/35.
+
+**Next task:** T020 - Ordered Video Composition.
