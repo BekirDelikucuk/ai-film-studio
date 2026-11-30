@@ -202,3 +202,31 @@ class VideoComposer(Protocol):
             ProcessCancelledError: If composition is cancelled.
         """
         ...
+
+
+class AudioComposer(Protocol):
+    """Compose normalized shot audio into an exact AAC timeline."""
+
+    def compose(
+        self,
+        clips: Sequence[CompositionClip],
+        output_path: Path,
+        *,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> Path:
+        """Compose, verify and publish an audio-only MP4.
+
+        Paths must be authorized by the caller.
+        The clip sequence must not be empty.
+        Source PCM sample order must be preserved.
+        Existing destinations must not be overwritten.
+
+        Raises:
+            RenderError: If audio composition fails.
+            OutputExistsError: If the output already exists.
+            MediaValidationError: If verification fails.
+            ProcessTimeoutError: If execution exceeds its timeout.
+            ProcessCancelledError: If composition is cancelled.
+        """
+        ...

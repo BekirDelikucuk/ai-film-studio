@@ -355,3 +355,88 @@ Verified properties:
 - Additional B-frame and clip-boundary cases require testing.
 - Long storyboard resource usage remains to be measured.
 - Final audiovisual muxing requires independent verification.
+
+## Phase E: T021 Audio Composition Research Decision
+
+Status: Implemented and verified in production.
+
+### Accepted research evidence
+
+- PCM extraction: 11/11 passed.
+- Lossless PCM composition: 8/8 passed.
+- Strict AAC V2 verification: 8/8 passed.
+- Controlled signal and audiovisual remux: 5/5 passed.
+- Exact decoded audio sample counts.
+- Exact presentation durations.
+- Zero measured signal lag in sampled windows.
+- Stereo channel identity preserved.
+- AAC and H.264 packet hashes preserved during remux.
+- Source media integrity preserved.
+
+### Selected PCM composition approach
+
+- Extract normalized PCM from local Matroska intermediates.
+- Use audio stream copy without resampling.
+- Validate 48000 Hz stereo signed 16-bit PCM.
+- Require exactly 2000 samples per channel per video frame.
+- Concatenate PCM data using bounded chunks and Python wave.
+- Preserve source sequence and exact sample boundaries.
+- Verify the composed PCM master using SHA-256.
+- Enforce the classic RIFF/WAV size ceiling.
+
+### Selected AAC encoding approach
+
+- Native FFmpeg AAC encoder.
+- AAC-LC profile.
+- Target bitrate: 192 kbps.
+- Sample rate: 48000 Hz.
+- Stereo channels.
+- Encode the complete PCM master exactly once.
+- MP4 container with movie timescale 48000.
+- Enable edit lists and faststart.
+- Disable automatic negative timestamp shifting.
+- Use audio-only MP4 as the production intermediate.
+- Reuse existing MP4-aware media adapters.
+
+### AAC timing contract
+
+For N expected PCM samples per channel:
+
+- AAC block size: 1024 samples.
+- Expected priming: 1024 samples.
+- Expected trailing padding: (-N) modulo 1024.
+- Expected packet count: 1 + ceil(N / 1024).
+- First packet PTS and DTS: -1024.
+- Packet duration: 1024 ticks.
+- Audio time base: 1/48000.
+- Presentation start: zero.
+- Presentation duration: N samples.
+- Final packet end minus trailing padding: N.
+- Total packet samples minus priming and padding: N.
+- Decoded sample count: exactly N.
+
+Validate skip and discard metadata at the expected packet
+positions. Reject unexpected encoder timing behavior.
+
+### Limitations
+
+- Evidence applies to the tested local FFmpeg configuration.
+- AAC encoding is lossy.
+- Signal correlation is not a general perceptual quality metric.
+- Signal alignment was measured in selected windows.
+- Arbitrary player and FFmpeg version compatibility is unproven.
+- Final audiovisual production publication belongs to T022.
+
+### Production confirmation
+
+- Production smoke test: 3/3 passed.
+- Permanent unit tests: 269/269 passed.
+- Real FFmpeg integration: 20/20 passed.
+- Full regression: 1660 passed.
+- Project coverage: 97%.
+- Production benchmark: 70 seconds.
+- Audio composition processing time: 4.056 seconds.
+- Exact decoded samples: 3360000 per channel.
+- Independent decoded PCM reference matched.
+- Strict packet and presentation timing verified.
+- Source and reference media remained unchanged.

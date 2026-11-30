@@ -1502,3 +1502,67 @@ Research acceptance:
 - Full regression: 1371 passed, 97% coverage.
 - Production benchmark: 1680 frames, 70 seconds.
 - Total production composition time: 43.513 seconds.
+
+### T021: Frame-accurate Audio Composition Contract
+
+Status: Implemented and verified.
+
+Application contract:
+
+- Reuse the immutable CompositionClip descriptor.
+- Introduce an AudioComposer application protocol.
+- Accept a nonempty ordered sequence of composition clips.
+- Accept OutputProfile and an optional cancellation event.
+- Return a verified audio-only MP4 path.
+- Require caller-authorized local paths.
+- Never overwrite existing destinations.
+
+Infrastructure contract:
+
+- Implement FFmpegAudioComposer.
+- Implement FFmpegAudioCompositionVerifier.
+- Validate source container and stream compatibility.
+- Stage source files in isolated local workspaces.
+- Extract PCM using local FFmpeg audio stream copy.
+- Require exact source sample counts.
+- Concatenate source samples in storyboard order.
+- Use bounded PCM copy buffers.
+- Verify the composed PCM master using SHA-256.
+- Enforce classic WAV size limits.
+- Encode AAC-LC exactly once using a 192 kbps target.
+- Preserve the exact 48000 Hz presentation timeline.
+- Validate priming and trailing padding metadata.
+- Require exact decoded sample counts.
+- Reject malformed media and unexpected diagnostics.
+- Propagate cancellation and timeout exceptions.
+- Publish atomically without replacement.
+- Clean temporary files after success or failure.
+
+Output contract:
+
+- MP4 container with exactly one audio stream.
+- No video, subtitle or data streams.
+- AAC-LC, 48000 Hz, stereo.
+- Audio time base 1/48000.
+- Presentation start at zero.
+- Presentation duration equals total video frames / 24.
+- Exactly 2000 decoded samples per channel per video frame.
+- AAC bitrate is a target, not an exact measured bitrate.
+- No silent fallback to resampling or another encoder.
+
+Research acceptance:
+
+- PCM extraction: 11/11.
+- PCM composition: 8/8.
+- Strict AAC verification: 8/8.
+- Signal and remux verification: 5/5.
+- Production implementation completed.
+- Production smoke test: 3/3 passed.
+- Unit tests: 269/269 passed.
+- Real FFmpeg integration: 20/20 passed.
+- Full regression: 1660 passed, 97% coverage.
+- Audio composer coverage: 96%.
+- Audio verifier coverage: 100%.
+- Production benchmark: 70 seconds, 3360000 samples per channel.
+- Total production audio composition time: 4.056 seconds.
+- Exact AAC presentation timeline verified.

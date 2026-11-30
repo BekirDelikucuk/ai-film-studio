@@ -48,7 +48,7 @@
 ## Phase E - Video Composition
 
 - [x] T020: Implement ordered video composition.
-- [ ] T021: Implement frame-accurate audio composition and final AAC encoding.
+- [x] T021: Implement frame-accurate audio composition and final AAC encoding.
 - [ ] T022: Implement final media validation and protected atomic output publication.
 
 ## Phase F - Cache and Recovery
@@ -1280,3 +1280,102 @@ Status: Completed.
 - Final audiovisual verification and publication belong to T022.
 
 **Next task:** T021 - Frame-accurate Audio Composition and AAC Encoding.
+
+### T021: Frame-accurate Audio Composition and AAC Encoding Completion Evidence
+
+Status: Completed and verified.
+
+Implementation:
+
+- Added AudioComposer application protocol.
+- Reused the immutable CompositionClip domain descriptor.
+- Implemented FFmpegAudioComposer.
+- Implemented FFmpegAudioCompositionVerifier.
+- Added bounded local source staging and PCM extraction.
+- Added sample-accurate ordered PCM concatenation.
+- Added SHA-256 verification of the composed PCM master.
+- Added classic RIFF/WAV size protection.
+- Added single-pass native AAC-LC encoding.
+- Added strict AAC packet timeline verification.
+- Added exact priming and trailing padding validation.
+- Added exact decoded PCM sample count verification.
+- Added protected atomic publication and temporary cleanup.
+- Preserved local-only execution and cancellation semantics.
+
+Research acceptance:
+
+- PCM source extraction: 11/11 passed.
+- Lossless PCM composition: 8/8 passed.
+- Strict AAC V2 verification: 8/8 passed.
+- Signal alignment and final remux: 5/5 passed.
+- Zero measured signal lag in sampled windows.
+- AAC and H.264 packet hashes preserved during research remux.
+- Production smoke test: 3/3 passed.
+- Audio sample budget smoke test: 10/10 passed.
+
+Permanent test acceptance:
+
+- Audio composer unit tests: 60 passed.
+- AAC timeline unit tests: 130 passed.
+- AAC workflow and parser unit tests: 79 passed.
+- Real FFmpeg integration tests: 20 passed.
+- Total new permanent tests: 289.
+- Combined composition regression: 361 passed.
+- Full project regression: 1660 passed.
+- Full regression runtime: 157.63 seconds.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Project coverage: 97%.
+- Audio composer coverage: 96%.
+- Audio composition verifier coverage: 100%.
+- Ruff lint: passed.
+- Ruff formatting: 84 files passed.
+- Mypy: 27 source files passed.
+
+Final production benchmark:
+
+- Source clips: 5.
+- Video frame budget: 1680.
+- Presentation duration: 70 seconds.
+- Expected samples per channel: 3360000.
+- Decoded samples per channel: 3360000.
+- AAC profile: LC.
+- Sample rate: 48000 Hz.
+- Channels: 2.
+- Audio time base: 1/48000.
+- Priming: 1024 samples.
+- Trailing padding: 768 samples.
+- Packet count: 3283.
+- Production processing time: 4.056 seconds.
+- Real-time factor: 17.2598.
+- Output size: 225802 bytes.
+- Strict AAC verification: passed.
+- Decoded PCM reference equality: passed.
+- Source integrity: passed.
+- Reference integrity: passed.
+- Temporary cleanup: passed.
+
+Benchmark output SHA-256:
+
+`6ec54ff596f93d17eaead6b0da6af9f855af0af0b081dcbf2cea292eb521e47c`
+
+Decoded PCM SHA-256:
+
+`f9d42ebdbc75a688b2f8cf293c764a474cd1d41f6c703f220c3f76bae8a29f97`
+
+Local evidence:
+
+`output/phase-e/production-t021-final-d1429d1e/benchmark-report.json`
+
+Limitations:
+
+- Benchmark evidence applies to the tested local FFmpeg configuration.
+- Source media consists of synthetic benchmark intermediates.
+- Full ten-minute production performance remains unmeasured.
+- Peak process memory was not measured in this benchmark.
+- AAC is lossy; exact PCM equality applies before AAC encoding
+  and between decoded outputs produced by the tested configuration.
+- Caller authorization remains responsible for filesystem boundaries.
+- Final audiovisual validation and delivery publication belong to T022.
+
+**Next task:** T022 - Final Media Validation and Protected Atomic Output Publication.
