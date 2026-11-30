@@ -334,3 +334,65 @@ These models will be implemented during Phase F.
 - Total project coverage: 97%.
 
 The remaining model definitions are design contracts and have not yet been fully implemented or verified.
+
+## Implementation Status — Phase C Checkpoint
+
+Phase C introduces immutable runtime metadata models for local media inspection.
+
+### StreamMetadata
+
+Implemented in domain/media.py.
+
+| Field | Type |
+|---|---|
+| index | int |
+| codec_type | str |
+| codec_name | str or None |
+| width | int or None |
+| height | int or None |
+| pixel_format | str or None |
+| average_frame_rate | Fraction or None |
+| nominal_frame_rate | Fraction or None |
+| time_base | Fraction or None |
+| reported_frame_count | int or None |
+| counted_frame_count | int or None |
+| duration_seconds | Decimal or None |
+| duration_ts | int or None |
+| start_time | Decimal or None |
+| sample_rate | int or None |
+| channels | int or None |
+| channel_layout | str or None |
+| sample_format | str or None |
+| initial_padding | int or None |
+| bit_rate | int or None |
+
+### MediaMetadata
+
+| Field | Type |
+|---|---|
+| path | Path |
+| format_names | tuple[str, ...] |
+| streams | tuple[StreamMetadata, ...] |
+| duration_seconds | Decimal or None |
+| file_size_bytes | int or None |
+| bit_rate | int or None |
+| start_time | Decimal or None |
+
+Derived properties:
+
+- video_streams
+- audio_streams
+- stream_count
+
+### Runtime Constraints
+
+- Metadata models are immutable dataclasses.
+- JSON field validation is performed by the FFprobe metadata parser.
+- Missing optional values are represented by None.
+- Reported and counted video frames remain distinct.
+- Frame rates and time bases use exact rational values.
+- Audio frame counts are not equivalent to PCM sample counts.
+- Metadata inspection and full decoding remain separate operations.
+- These runtime models do not yet define a persisted cache schema.
+
+Phase C verification completed with 667 passing tests and 97% total coverage.

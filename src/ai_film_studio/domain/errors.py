@@ -35,3 +35,15 @@ class OutputExistsError(FilmStudioError):
 
 class DependencyError(FilmStudioError):
     """Raised when a required application dependency is unavailable."""
+
+
+class ProcessExecutionError(FilmStudioError):
+    """Raised when a local process cannot execute successfully."""
+
+
+class ProcessTimeoutError(ProcessExecutionError):
+    """Raised when a local process exceeds its execution timeout."""
+
+
+class ProcessCancelledError(ProcessExecutionError):
+    """Raised when a local process is cancelled."""

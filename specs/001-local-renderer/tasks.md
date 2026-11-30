@@ -32,10 +32,10 @@
 
 ## Phase C - Media Infrastructure
 
-- [ ] T011: Implement FFmpeg and FFprobe executable discovery.
-- [ ] T012: Implement safe subprocess execution, timeout and cancellation handling.
-- [ ] T013: Implement FFprobe JSON media metadata inspection.
-- [ ] T014: Implement FFmpeg decoding verification.
+- [x] T011: Implement FFmpeg and FFprobe executable discovery with explicit path overrides, controlled PATH lookup, immutable results and unit tests.
+- [x] T012: Implement ProcessRunner with safe argument execution, output capture, configurable timeouts, cancellation, child process cleanup and unit/integration tests.
+- [x] T013: Implement immutable media metadata models, MediaProbe protocol, FFprobe JSON inspection, optional frame counting and unit/integration tests.
+- [x] T014: Implement full FFmpeg media decode validation with strict error handling, local protocol restrictions, timeout and cancellation propagation, and unit/integration tests.
 
 ## Phase D - Shot Rendering
 
@@ -601,3 +601,245 @@ The domain foundation is ready for Phase B — Input Validation.
 ### Next Phase
 
 Phase C — Media Infrastructure.
+
+### T011 — FFmpeg and FFprobe Executable Discovery
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/infrastructure/ffmpeg.py
+- tests/unit/test_ffmpeg.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- Immutable FFmpegExecutables dataclass.
+- FFmpegDiscovery implementation.
+- Explicit executable path overrides.
+- Controlled absolute PATH directory lookup.
+- Windows executable extension validation.
+- Network and device path rejection.
+- DependencyError handling.
+- Unicode and space-containing path support.
+
+**Verification results:**
+
+- Discovery unit tests: 25 passed.
+- Full regression suite: 518 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: Passed.
+- Ruff format: 42 files.
+- Mypy: No issues found in 21 source files.
+- Discovery module coverage: 94%.
+- Total project coverage: 96%.
+- Real FFmpeg and FFprobe discovery: Passed.
+- Installed FFmpeg version: 9.1-full_build.
+- Required encoders available: 3 of 3.
+- Required filters available: 9 of 9.
+
+**Known limitations:**
+
+- Executable authenticity is not verified.
+- Discovery does not guarantee successful execution.
+- Mapped network drives are not detected.
+- Actual encoder and filter behavior requires further verification.
+
+**Next task:** T012 — Safe Process Execution.
+
+### T012 — Safe Local Process Execution
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/domain/errors.py
+- src/ai_film_studio/infrastructure/process_runner.py
+- tests/unit/test_process_runner.py
+- tests/integration/test_media_processes.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- Immutable ProcessResult dataclass.
+- ProcessRunner implementation.
+- Process execution without shell.
+- Absolute executable path validation.
+- Windows network and device path rejection.
+- Configurable execution timeout.
+- Cooperative cancellation using threading.Event.
+- KeyboardInterrupt handling.
+- Standard input isolation.
+- Standard output and error capture.
+- UTF-8 output decoding.
+- Non-zero exit code handling.
+- Bounded direct child process cleanup.
+- Process execution exception hierarchy.
+- Real FFmpeg and FFprobe execution.
+
+**Verification results:**
+
+- ProcessRunner unit tests: 38 passed.
+- Media process integration tests: 4 passed.
+- Full regression suite: 560 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: Passed.
+- Ruff format: 45 files.
+- Mypy: No issues found in 24 source files.
+- ProcessRunner coverage: 100%.
+- Total project coverage: 97%.
+- Direct child termination after timeout: Passed.
+- Direct child termination after cancellation: Passed.
+- Successful cleanup resource closure: Passed.
+- FFmpeg and FFprobe version execution: Passed.
+
+**Known limitations:**
+
+- Complete descendant process-tree termination is not implemented.
+- Strict output memory limits are not implemented.
+- Cleanup failures may prevent complete resource reclamation.
+- Operating-system network isolation is not implemented.
+- Production executable identity and version verification remain pending.
+- FFmpeg adapters must enforce local media input restrictions.
+
+**Next task:** T013 — FFprobe Metadata Inspection.
+
+### T013 — FFprobe Metadata Inspection
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/domain/media.py
+- src/ai_film_studio/application/ports.py
+- src/ai_film_studio/infrastructure/ffprobe.py
+- tests/unit/test_media.py
+- tests/unit/test_ffprobe.py
+- tests/integration/test_ffprobe_integration.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- Immutable StreamMetadata and MediaMetadata models.
+- MediaProbe application protocol.
+- FFprobeAdapter implementation.
+- Structured JSON metadata parsing.
+- Exact rational frame rates and time bases.
+- Decimal duration representation.
+- Optional frame counting.
+- Separate reported and counted frame counts.
+- MP4, MKV and WAV inspection.
+- Local file protocol and demuxer restrictions.
+- Duplicate JSON key rejection.
+- Non-standard numeric constant rejection.
+- Invalid metadata and media path rejection.
+- Timeout and cancellation propagation.
+
+**Verification results:**
+
+- Media model tests: 4 passed.
+- FFprobe unit tests: 61 passed.
+- FFprobe integration tests: 4 passed.
+- Full regression suite: 629 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: Passed.
+- Ruff format: 50 files.
+- Mypy: No issues found in 29 source files.
+- Media domain coverage: 100%.
+- FFprobe adapter coverage: 97%.
+- Total project coverage: 97%.
+
+**Real 1080p smoke test:**
+
+- Resolution: 1920x1080.
+- Frame rate: 24 FPS.
+- Duration: 5.000000 seconds.
+- Reported video frames: 120.
+- Counted video frames: 120.
+- Audio codec: AAC.
+- Sample rate: 48000 Hz.
+- Audio channels: 2.
+
+**Known limitations:**
+
+- Metadata inspection does not guarantee full media decodability.
+- Frame counting increases inspection cost.
+- Operating-system network isolation is not implemented.
+- Media path authorization remains the caller's responsibility.
+- Output profile enforcement remains pending.
+
+**Next task:** T014 — Full Media Decode Validation.
+
+### T014 — Full Media Decode Validation
+
+**Status:** Completed
+
+**Changed files:**
+
+- src/ai_film_studio/application/ports.py
+- src/ai_film_studio/infrastructure/decode_validator.py
+- tests/unit/test_decode_validator.py
+- tests/integration/test_decode_validator_integration.py
+- specs/001-local-renderer/plan.md
+- specs/001-local-renderer/tasks.md
+
+**Implemented functionality:**
+
+- MediaDecodeValidator application protocol.
+- FFmpegDecodeValidator implementation.
+- CPU-based video and audio decoding.
+- Strict FFmpeg error detection.
+- Empty output and empty output stream rejection.
+- Local protocol and demuxer restrictions.
+- Null muxer output.
+- Configurable execution timeout.
+- Cancellation propagation.
+- Invalid media path rejection.
+- Source media preservation.
+- Malformed media and damaged payload rejection.
+
+**Verification results:**
+
+- DecodeValidator unit tests: 28 passed.
+- DecodeValidator integration tests: 10 passed.
+- Full regression suite: 667 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Ruff lint: Passed.
+- Ruff format: 53 files.
+- Mypy: No issues found in 32 source files.
+- DecodeValidator coverage: 96%.
+- Total project coverage: 97%.
+- Real MP4 decoding: Passed.
+- Real MKV decoding: Passed.
+- Real WAV decoding: Passed.
+- Truncated WAV rejection: Passed.
+- Empty WAV rejection: Passed.
+- Source media preservation: Passed.
+- Metadata-success and decode-failure scenario: Passed.
+
+**1080p smoke test:**
+
+- Resolution: 1920x1080.
+- Frame rate: 24 FPS.
+- Duration: 5 seconds.
+- Observed decode execution time: approximately 0.172 seconds.
+- Exit code: 0.
+- Standard error: Empty.
+
+**Known limitations:**
+
+- Successful decoding does not establish exact output profile compliance.
+- Successful decoding does not guarantee detection of every possible media corruption.
+- Visual correctness is not verified.
+- Exact audio sample count validation remains pending.
+- Operating-system network isolation is not implemented.
+- Authorized filesystem containment remains the caller's responsibility.
+
+**Next task:** T015 — Static Shot Rendering.

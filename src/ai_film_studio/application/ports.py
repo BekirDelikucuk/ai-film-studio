@@ -1,7 +1,10 @@
 """Application provider contracts for AI Film Studio."""
 
 from pathlib import Path
+from threading import Event
 from typing import Protocol
+
+from ai_film_studio.domain.media import MediaMetadata
 
 
 class PathResolver(Protocol):
@@ -61,5 +64,44 @@ class AudioValidator(Protocol):
         Raises:
             AssetValidationError: If the audio is invalid,
                 inaccessible or longer than the shot duration.
+        """
+        ...
+
+
+class MediaProbe(Protocol):
+    """Inspect metadata for existing local media files."""
+
+    def inspect(
+        self,
+        path: Path,
+        *,
+        count_frames: bool = False,
+        cancel_event: Event | None = None,
+    ) -> MediaMetadata:
+        """Inspect container and stream metadata.
+
+        Raises:
+            MediaValidationError: If inspection or parsing fails.
+            ProcessTimeoutError: If inspection exceeds its timeout.
+            ProcessCancelledError: If inspection is cancelled.
+        """
+        ...
+
+
+class MediaDecodeValidator(Protocol):
+    """Verify full decoding of local video and audio streams."""
+
+    def validate(
+        self,
+        path: Path,
+        *,
+        cancel_event: Event | None = None,
+    ) -> None:
+        """Verify media decodability without modifying the file.
+
+        Raises:
+            MediaValidationError: If decoding fails.
+            ProcessTimeoutError: If decoding exceeds its timeout.
+            ProcessCancelledError: If decoding is cancelled.
         """
         ...

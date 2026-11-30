@@ -332,6 +332,245 @@ Apply configurable timeouts.
 
 Capture meaningful errors.
 
+### T011: FFmpeg and FFprobe Executable Discovery
+
+Implement executable discovery in infrastructure/ffmpeg.py.
+
+Introduce an immutable FFmpegExecutables dataclass:
+
+- ffmpeg: Path
+- ffprobe: Path
+
+Introduce FFmpegDiscovery with the public method:
+
+discover(*, ffmpeg_path: Path | None = None, ffprobe_path: Path | None = None) -> FFmpegExecutables
+
+Discovery requirements:
+
+- Prefer explicitly configured executable paths.
+- Require explicit paths to be absolute.
+- Do not fall back to PATH when an explicit path is invalid.
+- Search absolute PATH directories in their original order.
+- Ignore empty and relative PATH entries.
+- Do not implicitly search the current working directory.
+- Require existing executable files.
+- Require the .exe extension on Windows.
+- Reject explicit UNC and Windows device paths.
+- Return resolved absolute executable paths.
+- Raise DependencyError for missing or invalid executables.
+- Preserve underlying filesystem exceptions when applicable.
+
+Security and operational constraints:
+
+- Executable paths and PATH configuration are trusted operator configuration.
+- Storyboard data must not control executable selection.
+- Do not execute subprocesses during discovery.
+- Do not download or install dependencies automatically.
+- Do not use external services or cloud fallbacks.
+
+Executable identity, version verification, process execution and timeout handling belong to T012.
+
+Discovery alone does not establish executable authenticity or guarantee successful execution.
+
+### T012: Safe Local Process Execution
+
+Implement ProcessRunner in infrastructure/process_runner.py.
+
+Introduce an immutable ProcessResult dataclass containing:
+
+- command: tuple[str, ...]
+- returncode: int
+- stdout: str
+- stderr: str
+- elapsed_seconds: float
+
+Introduce process execution errors:
+
+- ProcessExecutionError
+- ProcessTimeoutError
+- ProcessCancelledError
+
+Execution requirements:
+
+- Use subprocess.Popen with argument sequences.
+- Disable shell execution.
+- Require absolute executable paths.
+- Reject Windows batch and command scripts.
+- Disable interactive standard input.
+- Capture stdout and stderr.
+- Decode process output using UTF-8 with replacement for invalid bytes.
+- Use monotonic timing.
+- Require a finite positive timeout.
+- Use a default timeout of 120 seconds.
+- Support cooperative cancellation using threading.Event.
+- Check cancellation at intervals of approximately 100 milliseconds.
+- Handle KeyboardInterrupt.
+- Terminate and reap the direct child process after cancellation or timeout.
+- Preserve useful process failure diagnostics.
+- Raise an execution error for non-zero exit codes.
+- Do not retry automatically.
+
+Security and resource constraints:
+
+- Executable paths must originate from trusted operator configuration.
+- Arguments must be constructed by application adapters.
+- Storyboard data must not provide arbitrary command-line options.
+- FFmpeg adapters must enforce local media input restrictions.
+- No shell command construction.
+- No external services or cloud fallback.
+
+Testing requirements:
+
+- Test successful execution.
+- Test stdout and stderr capture.
+- Test non-zero exit codes.
+- Test invalid executable paths.
+- Test execution timeouts.
+- Test cancellation before and during execution.
+- Test argument preservation.
+- Test Unicode and space-containing arguments.
+- Verify real FFmpeg and FFprobe execution.
+
+The initial runner supports trusted commands with reasonably bounded diagnostic output.
+
+Complete process-tree termination, strict output memory limits and operating-system network sandboxing remain outside the initial implementation.
+
+#### Process Cleanup Hardening
+
+- Kill the direct child process when it is still running.
+- Wait for direct child termination using a bounded timeout.
+- Drain captured process output using a bounded timeout.
+- Apply a five-second timeout to each cleanup wait operation.
+- Do not attempt to kill an already exited process.
+- Report cleanup failures through ProcessExecutionError.
+- Preserve underlying cleanup exceptions through exception chaining.
+- Verify direct child termination using real subprocess tests.
+- Verify stdout and stderr resource closure after successful cleanup.
+- Simulate KeyboardInterrupt and communication failures using mock-based tests.
+
+Cleanup timeouts are separate from execution timeouts.
+
+Complete descendant process-tree termination and guaranteed resource reclamation after cleanup failure remain outside the MVP scope.
+
+### T013: FFprobe Metadata Inspection
+
+Introduce immutable media metadata dataclasses in domain/media.py.
+
+Introduce:
+
+- StreamMetadata
+- MediaMetadata
+
+Introduce the MediaProbe protocol in application/ports.py.
+
+Implement FFprobeAdapter and JSON metadata parsing in infrastructure/ffprobe.py.
+
+Inspection requirements:
+
+- Accept existing absolute local media file paths.
+- Support MP4, MKV and WAV input extensions.
+- Use the previously discovered FFprobe executable.
+- Execute through ProcessRunner.
+- Restrict FFprobe input protocols to file.
+- Restrict input demuxers to mov, matroska and wav.
+- Request container and stream metadata in JSON format.
+- Support optional frame counting using -count_frames.
+- Preserve all reported stream types and stream ordering.
+- Preserve stream indices and reject duplicate indices.
+- Distinguish reported frame counts from counted frames.
+- Represent frame rates and time bases using Fraction.
+- Represent durations using Decimal.
+- Represent unavailable optional metadata using None.
+- Reject malformed JSON and invalid metadata values.
+- Preserve cancellation and timeout exceptions.
+- Raise MediaValidationError for inspection and parsing failures.
+
+Constraints:
+
+- Metadata inspection does not modify media files.
+- Frame counts must not be inferred from rounded duration metadata.
+- Audio packet or decoded frame counts must not be interpreted as PCM sample counts.
+- Missing metadata must not be silently replaced with expected output profile values.
+- Metadata inspection does not establish full media decodability.
+- File authorization remains the responsibility of the calling application.
+- Protocol and demuxer restrictions do not constitute operating-system network isolation.
+
+Full decoding verification belongs to T014.
+
+Output profile enforcement belongs to subsequent rendering and artifact validation tasks.
+
+#### Metadata Parser Hardening
+
+- Reject non-standard JSON numeric constants, including NaN and Infinity.
+- Reject duplicate JSON object keys.
+- Reject invalid metadata field types and numeric values.
+- Preserve unavailable frame rates as None.
+- Require positive time base values when reported.
+- Reject empty container format name components.
+- Reject Windows UNC and device media paths before process execution.
+- Reject directory paths before process execution.
+- Verify that invalid media paths do not invoke ProcessRunner.
+
+Metadata parsing does not replace full decoding verification or output profile enforcement.
+
+### T014: Full Media Decode Validation
+
+Introduce the MediaDecodeValidator protocol in application/ports.py.
+
+Implement FFmpegDecodeValidator in infrastructure/decode_validator.py.
+
+Validation requirements:
+
+- Accept existing absolute and authorized local media paths.
+- Support MP4, MKV and WAV inputs.
+- Execute FFmpeg through ProcessRunner.
+- Use CPU-based decoding.
+- Decode all video and audio streams.
+- Reject media without video or audio streams.
+- Do not use stream copy.
+- Use the null muxer without creating output media files.
+- Enable strict decoding error handling.
+- Reject non-zero process exit codes and reported decoding errors.
+- Restrict input protocols and demuxers.
+- Support configurable execution timeouts.
+- Use a default execution timeout of 120 seconds.
+- Preserve timeout and cancellation exceptions.
+- Raise MediaValidationError for decoding failures.
+- Preserve original media content.
+
+Testing requirements:
+
+- Verify valid MP4 decoding.
+- Verify valid MKV decoding.
+- Verify valid WAV decoding.
+- Reject malformed and corrupted media.
+- Test media with damaged payloads.
+- Verify command arguments and local protocol restrictions.
+- Verify timeout and cancellation propagation.
+- Verify that validation creates no output media files.
+
+Metadata inspection and full decoding are separate validation stages.
+
+Successful decoding does not establish exact output profile compliance, visual correctness or complete detection of every possible media corruption.
+
+Operating-system network isolation and hostile concurrent filesystem modifications remain outside the MVP threat model.
+
+#### Strict Decode Execution
+
+- Enable FFmpeg strict error detection with -xerror and -err_detect explode.
+- Abort when output is empty or any selected output stream produces no packets.
+- Map all video and audio streams using optional stream mappings.
+- Use the null output muxer.
+- Reject reported decoding errors even when the process returns exit code zero.
+- Preserve timeout and cancellation exceptions.
+- Verify source file integrity before and after decoding in integration tests.
+- Verify that decoding creates no additional media files.
+- Test malformed containers, truncated audio payloads and empty audio streams.
+
+Successful decoding is not equivalent to exact frame count validation, audio sample count validation or output profile compliance.
+
+The caller remains responsible for authorized filesystem containment.
+
 ### Phase D: Shot Rendering
 
 Implement static shots, zoom-in, zoom-out, pan-left and pan-right.
