@@ -63,7 +63,7 @@
 
 - [x] T028: Implement application configuration and dependency construction.
 - [x] T029: Implement validate, render and inspect CLI commands.
-- [ ] T030: Implement CLI error handling, output protection and entry point.
+- [x] T030: Implement CLI error handling, output protection and entry point.
 
 ## Phase H - End-to-End Verification
 
@@ -1844,3 +1844,44 @@ output/phase-g/t029-acceptance.json
 
 Next task: T030 Implement CLI error handling,
 output protection and entry point.
+
+## T030 Completion Evidence
+
+Status: Implemented and verified.
+
+- Central CLI exception handling implemented.
+- Documented exit codes verified.
+- Terminal-safe stderr presentation verified.
+- Distinct committed-output warnings verified.
+- Typer 0.29.3 compatibility verified.
+- Module and installed console entry points verified.
+- Real subprocess rendering and inspection verified.
+- Existing output protection verified.
+- Unsafe output path rejection verified.
+- Real Windows Ctrl+C cancellation verified.
+- Cancelled manifest persistence verified.
+- Incomplete output publication prevented.
+- Transient workspace cleanup verified.
+
+Quality acceptance:
+
+- New permanent tests: 96.
+- Combined CLI tests: 211 passed.
+- Full regression: 3643 passed.
+- Failures, errors and skipped tests: zero.
+- Overall coverage: 96.65 percent.
+- CLI error coverage: 100.00 percent.
+- CLI runtime coverage: 97.30 percent.
+- CLI command coverage: 99.15 percent.
+- Ruff, Mypy and Git diff checks passed.
+- Seven production and test file hashes verified.
+- Manual cancellation exit code: 130.
+- Manual cancellation checks: five of five passed.
+
+Acceptance evidence:
+output/phase-g/t030-acceptance.json
+
+Phase G CLI Integration: completed.
+
+Next task: T031 Generate deterministic local image
+and audio test fixtures.

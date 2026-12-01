@@ -1748,3 +1748,241 @@ Known limitations:
 - Human cinematic quality acceptance is not established.
 - Trusted sequential local execution is assumed.
 - No hostile concurrent filesystem mutation guarantee.
+
+## Phase G: T030 CLI Runtime Contract
+
+Status: Implemented and verified.
+
+### Runtime Boundary
+
+Preserve the existing Typer command application.
+
+Introduce a centralized CLI runtime that invokes the
+application and translates operation failures into
+documented process exit codes.
+
+Keep rendering, validation, cache and manifest logic
+inside their existing application and infrastructure layers.
+
+### Exit Codes
+
+- 0: successful execution or explicit help.
+- 1: general operation or unexpected internal failure.
+- 2: invalid arguments, storyboard, assets or configuration.
+- 3: missing or invalid local dependencies.
+- 4: existing output without overwrite authorization.
+- 5: local process timeout.
+- 6: output committed but job completion persistence failed.
+- 130: operator cancellation or keyboard interruption.
+
+Specific exception types must take precedence over
+their general parent exception classes.
+
+### Error Presentation
+
+Write application errors to stderr.
+
+Use literal terminal-safe text.
+
+Escape non-printable characters in externally derived
+error messages.
+
+Do not display raw tracebacks for ordinary CLI failures.
+
+Unexpected internal exceptions receive a generic message
+rather than an unrestricted exception dump.
+
+Output protection messages must explain explicit
+overwrite authorization.
+
+### Publication Boundary
+
+OutputCommittedError must not be presented as a
+failed media publication.
+
+Report the published output path and job identifier.
+
+Advise the operator to inspect the existing output
+before retrying.
+
+Do not delete or automatically overwrite published output.
+
+### Cancellation
+
+Map ProcessCancelledError and KeyboardInterrupt
+to exit code 130.
+
+Handle Typer abort behavior consistently.
+
+Reuse existing production cancellation and manifest
+persistence behavior.
+
+Do not promise that every interruption occurs before
+the output publication boundary.
+
+### Entry Points
+
+Support both invocation forms:
+
+- python -m ai_film_studio
+- ai-film-studio
+
+Both invocation forms must use the same runtime boundary.
+
+Importing the package or CLI modules must not execute
+commands, create directories or discover executables.
+
+### Acceptance
+
+Verify all documented exit codes.
+
+Verify terminal-safe stderr presentation.
+
+Verify output protection and committed-output warnings.
+
+Verify module and installed console entry points.
+
+Verify actual subprocess help, validation, rendering
+and inspection.
+
+Assess real operator interruption on Windows.
+
+Preserve the existing T029 command tests.
+
+Execute the complete project regression suite.
+
+### Limitations
+
+No automatic retry or overwrite.
+No changes to rendering algorithms.
+No new cloud or network dependencies.
+No operating-system sandbox.
+No guarantee against forced process termination.
+No cross-process transaction guarantee.
+
+### T030 Implementation and Verification Evidence
+
+Baseline Git checkpoint: a53f212.
+
+Implemented production modules:
+
+- interfaces/cli_errors.py
+- interfaces/cli_runtime.py
+- __main__.py
+
+Updated production module:
+
+- __init__.py
+
+Public CLI exit codes:
+
+- 0: successful execution or explicit help.
+- 1: general operation or unexpected internal failure.
+- 2: invalid arguments, storyboard, assets or configuration.
+- 3: missing or invalid dependency.
+- 4: existing output without overwrite authorization.
+- 5: process timeout.
+- 6: verified output committed but job persistence failed.
+- 130: operator cancellation or keyboard interruption.
+
+Runtime behavior:
+
+- Central exception classification.
+- Specific exceptions take precedence over parent types.
+- Terminal-safe error messages.
+- Literal Rich stderr presentation.
+- Bounded externally derived error text.
+- Generic presentation of unexpected internal exceptions.
+- Actionable output protection messages.
+- Distinct committed-output warning.
+- Existing production cancellation behavior preserved.
+- No automatic retry or overwrite.
+
+Typer compatibility:
+
+- Verified against installed Typer 0.29.3.
+- Public Typer Exit and Abort exceptions.
+- Vendored UsageError and NoArgsIsHelpError exceptions.
+- Explicit help returns exit code zero.
+- No-arguments help returns exit code two.
+- No additional Click dependency installed.
+- Existing dependency lock preserved.
+
+Entry points:
+
+- python -m ai_film_studio
+- ai-film-studio
+
+Both entry points use the same production runtime.
+
+Importing the package and CLI modules does not execute
+CLI commands or initialize project directories.
+
+Permanent tests added: 96.
+
+- Unit tests: 88 passed.
+- Real subprocess integration tests: 8 passed.
+- Combined T029 and T030 CLI acceptance: 211 passed.
+- Full project regression: 3643 passed.
+- Failures: 0.
+- Errors: 0.
+- Skipped: 0.
+- JUnit elapsed seconds: 439.036.
+- Project coverage: 96.65 percent.
+- CLI error coverage: 100.00 percent.
+- CLI runtime coverage: 97.30 percent.
+- CLI command coverage: 99.15 percent.
+- Ruff formatting: 155 files passed.
+- Mypy: 54 source files passed.
+- Git diff check passed.
+
+Real subprocess integration verified:
+
+- Module and installed entry point help.
+- Invalid command exit codes.
+- Import side-effect checks.
+- Missing FFmpeg dependency handling.
+- Invalid storyboard handling.
+- Real local two-second MP4 production.
+- Media metadata inspection and decoding.
+- Existing output protection.
+- Unsafe output path rejection.
+- Historical job manifest preservation.
+- Transient workspace cleanup.
+
+Real Windows Ctrl+C acceptance:
+
+- Manual interruption during FFmpeg execution.
+- Process exit code: 130.
+- Cancellation checks: five of five passed.
+- Job ID: job-e53c5eba12cb47aa9d02b9081511bd3d.
+- Persisted job status: cancelled.
+- Completed shots: zero.
+- Persistent cached artifacts: zero.
+- Final output was not published.
+- Transient workspace was removed.
+
+The manual cancellation test is not included in the
+automated regression test count.
+
+Machine-readable evidence:
+
+- output/phase-g/t030-pytest.xml
+- output/phase-g/t030-coverage.json
+- output/phase-g/t030-acceptance.json
+
+All five referenced acceptance evidence hashes and
+all seven changed production and test file hashes
+were verified before task closure.
+
+Known limitations:
+
+- Typer vendored exception APIs are version-sensitive.
+- Timeout and committed-output exit codes were verified
+  through controlled unit tests.
+- Manual cancellation occurred before the first completed shot.
+- Completed artifact recovery remains in T033.
+- Forced process termination was not tested here.
+- Trusted sequential local execution is assumed.
+- No operating-system sandbox or cross-process transaction
+  guarantee is provided.
