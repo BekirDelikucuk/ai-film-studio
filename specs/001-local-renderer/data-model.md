@@ -2153,3 +2153,181 @@ Known limitations:
 - Coverage does not include every entry point branch.
 - Full project regression is deferred to T035.
 - Actual pilot rendering remains in T032.
+
+## Phase H: T032 Pilot Rendering Contract
+
+Status: Implemented and verified.
+
+### Input
+
+- Use the verified T031 primary pilot project.
+- Preserve all eleven fixture source files.
+- Preserve the original fixture manifest.
+- Start without an existing render cache.
+- Use six shots of 240 frames each.
+
+### Execution
+
+- Use the production CLI validate command.
+- Use the production CLI render command.
+- Use default output protection.
+- Do not authorize overwrite.
+- Use the default production rendering profile.
+- Record CLI execution time and exit code.
+- Preserve a complete render transcript.
+
+### Final Media Acceptance
+
+- MP4 container.
+- Exactly one video and one audio stream.
+- H.264 video at 1920x1080.
+- Constant 24 FPS.
+- Exactly 1440 decoded video frames.
+- YUV420P pixel format.
+- AAC stereo audio at 48000 Hz.
+- Exact 60-second audio presentation timeline.
+- Expected presentation sample count: 2880000 per channel.
+- Full media decoding must succeed.
+- Production final media verification must succeed.
+
+### Audio Content Acceptance
+
+- Preserve all four expected test-tone regions.
+- Verify both missing-audio regions are silent.
+- Verify short source audio is padded with silence.
+- Allow codec boundary effects around transitions.
+- Inspect interior regions separately from boundaries.
+
+### Job Acceptance
+
+- Exactly one completed pilot render job.
+- Six completed shots and six artifact records.
+- Initial render contains zero cache hits.
+- Six persistent verified cache artifacts.
+- Job output path matches the published MP4.
+- Transient workspace is removed.
+- Record final output size and SHA-256 hash.
+
+### Human Acceptance
+
+- Open the produced film locally.
+- Verify all six shots play in storyboard order.
+- Observe static, zoom and pan behavior.
+- Listen to test-tone and silence regions.
+- Check for unexpected playback interruptions.
+- Record the operator's actual observations.
+
+### Scope
+
+This is a synthetic technical acceptance film,
+not an AI-generated cinematic production.
+
+T033 handles cache reuse and recovery.
+T034 handles offline and protection acceptance.
+T035 handles final feature acceptance.
+
+### T032 Implementation and Verification Evidence
+
+Baseline Git checkpoint: 4f087fd.
+
+Technical pilot: The Last Signal.
+Storyboard ID: pilot-001.
+
+Execution used the production CLI without overwrite
+authorization and without an existing render cache.
+
+Verified final output:
+
+- Duration: 60 seconds.
+- Video frames: exactly 1440.
+- Resolution: 1920x1080.
+- Frame rate: 24 FPS.
+- Video codec: H.264.
+- Pixel format: yuv420p.
+- Audio codec: AAC.
+- Sample rate: 48000 Hz.
+- Audio channels: two.
+- Presentation samples per channel: 2880000.
+- Decoded samples per channel: 2880000.
+- Output file size: 4755417 bytes.
+- Output SHA-256: 62837fc37f6521d3f8a9e33f459b848a776066d3e839356f33c43dae205c5bb4.
+
+Production pipeline acceptance:
+
+- Complete storyboard and asset validation passed.
+- Six shots rendered successfully.
+- Video and audio composition passed.
+- Production final verification passed.
+- Atomic final publication passed.
+- CLI process exit code zero.
+- Independent video track verification passed.
+- Independent audio track verification passed.
+- Independent full media decode passed.
+
+Job and artifact acceptance:
+
+- Job ID: job-ffa0d7669e174b1988d4a1c37446f17a.
+- Job status: completed.
+- Six completed shots.
+- Six persistent verified cache artifacts.
+- Zero initial cache hits.
+- Completed manifest preserved.
+- Transient workspace removed.
+- Eleven fixture sources preserved.
+- Original fixture manifest preserved.
+
+Human playback acceptance: eight of eight passed.
+
+- Complete playback.
+- Correct storyboard shot order.
+- Smooth zoom and pan motion.
+- Correct static camera behavior.
+- Audible test-tone regions.
+- Expected silent regions.
+- No unexpected freezing or visible corruption.
+
+Human playback evidence is operator-reported.
+
+Automatic audio content acceptance:
+
+- Eight of eight measured regions passed.
+- Four active test-tone regions.
+- Four silence or padding regions.
+- Total scheduled test-tone duration: 34 seconds.
+- Total scheduled silence duration: 26 seconds.
+- Both channels verified independently.
+- Every measured silence region had zero RMS.
+- Region measurements excluded 250 ms at each boundary.
+
+Cold render benchmark:
+
+- End-to-end CLI render seconds: 110.783.
+- Average end-to-end FPS: 12.998.
+- Real-time factor: 1.846383.
+- Rendered shots: six.
+- Cache hits: zero.
+
+Machine-readable acceptance:
+
+- output/phase-h/t032-render-execution.json
+- output/phase-h/t032-media-verification.json
+- output/phase-h/t032-human-playback.json
+- output/phase-h/t032-audio-acceptance.json
+- output/phase-h/t032-final-verification.json
+- output/phase-h/t032-acceptance.json
+
+All nine referenced source report hashes were verified.
+
+No production source changes or additional permanent
+tests were required for T032.
+
+Known limitations:
+
+- Synthetic technical pilot, not AI cinematic production.
+- Benchmark excludes AI image generation, TTS and upscale.
+- Human acceptance is operator-reported.
+- Audio content checks exclude codec boundary regions.
+- Independent final track verification does not reproduce
+  deleted source composition intermediates.
+- Warm-cache and recovery acceptance remains in T033.
+- Full project regression remains scheduled for T035.

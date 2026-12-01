@@ -68,7 +68,7 @@
 ## Phase H - End-to-End Verification
 
 - [x] T031: Generate deterministic local image and audio test fixtures.
-- [ ] T032: Render and validate the 60-second pilot storyboard.
+- [x] T032: Render and validate the 60-second pilot storyboard.
 - [ ] T033: Verify cache reuse, cache corruption recovery and interrupted job recovery.
 - [ ] T034: Verify invalid input rejection, output protection and offline execution.
 - [ ] T035: Execute complete quality checks, document benchmark results and complete feature acceptance.
@@ -1915,3 +1915,31 @@ output/phase-h/t031-acceptance.json
 
 Next task: T032 Render and validate the
 60-second pilot storyboard.
+
+## T032 Completion Evidence
+
+Status: Implemented and verified.
+
+- The Last Signal 60-second technical pilot rendered.
+- Production CLI completed with exit code zero.
+- Six shots and 1440 frames verified.
+- 1920x1080 H.264 video at 24 FPS verified.
+- AAC stereo audio at 48000 Hz verified.
+- 2880000 presentation and decoded samples per channel.
+- Full media decoding passed.
+- Human playback acceptance: eight of eight.
+- Automatic audio acceptance: eight of eight.
+- Independent final track verification passed.
+- Six verified persistent cache artifacts.
+- Completed job manifest preserved.
+- Transient workspace removed.
+- Original media fixtures preserved.
+- Cold render time: 110.783 seconds.
+- Real-time factor: 1.846383.
+- Nine source report hashes verified.
+
+Acceptance evidence:
+output/phase-h/t032-acceptance.json
+
+Next task: T033 Cache reuse, cache corruption
+recovery and interrupted job recovery.
