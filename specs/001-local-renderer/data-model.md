@@ -1986,3 +1986,170 @@ Known limitations:
 - Trusted sequential local execution is assumed.
 - No operating-system sandbox or cross-process transaction
   guarantee is provided.
+
+## Phase H: T031 Deterministic Fixture Contract
+
+Status: Implemented and verified.
+
+### Purpose
+
+Generate repeatable local media inputs for the
+60-second technical pilot storyboard.
+
+Preserve the existing canonical pilot storyboard.
+
+Create generated project variants without modifying
+the canonical storyboard or existing media.
+
+### Image Fixtures
+
+- Six distinct RGB PNG images.
+- Source resolution: 960x540.
+- Fixed geometric patterns and color palettes.
+- Visible asymmetric reference geometry.
+- No random numbers, timestamps or external assets.
+- No system font dependencies.
+- No GPU or AI image generation required.
+
+### Audio Fixtures
+
+- Classic PCM WAV files.
+- Signed 16-bit samples.
+- Fixed integer-generated low-amplitude test tones.
+- Mono and stereo input coverage.
+- Sample rates: 24000, 44100 and 48000 Hz.
+- Full-duration and short-duration audio coverage.
+- Missing audio coverage for automatic silence.
+- No external audio assets or TTS dependencies.
+
+### Generated Pilot Variant
+
+- Preserve storyboard identity and shot order.
+- Preserve six shots of 240 frames each.
+- Preserve original camera motion settings.
+- Assign deterministic WAV sources to four shots.
+- Leave two shots without audio sources.
+- Total duration remains 60 seconds at 24 FPS.
+
+### Reproducibility
+
+Provide a reusable local fixture generation script.
+
+Generate two independent project directories and
+compare media and storyboard SHA-256 hashes.
+
+Record relative paths, file sizes and SHA-256 hashes.
+
+Byte-identical reproduction is required in the current
+locked local software environment.
+
+### Storage and Safety
+
+Generated projects remain under ignored output storage.
+
+The generator must not overwrite existing projects.
+
+Keep generator source and permanent tests in Git.
+
+Require no downloads, paid APIs or network access.
+
+### Acceptance
+
+- Generated storyboard passes strict domain validation.
+- All image and audio assets pass production validation.
+- WAV metadata and sample counts match the contract.
+- Independent generations produce matching file hashes.
+- Existing canonical storyboard remains unchanged.
+- Existing generated project is not overwritten.
+- Ruff, Mypy and permanent tests pass.
+
+### Scope
+
+T031 creates technical test inputs, not cinematic artwork.
+
+Actual 60-second film rendering belongs to T032.
+Recovery acceptance belongs to T033.
+Offline execution acceptance belongs to T034.
+
+### T031 Implementation and Verification Evidence
+
+Baseline Git checkpoint: 7242cba.
+
+Implemented developer tool:
+
+- scripts/generate_pilot_fixtures.py
+
+Permanent test module:
+
+- tests/unit/test_pilot_fixtures.py
+
+Verified fixture profile:
+
+- Six distinct RGB PNG images.
+- Source resolution: 960x540.
+- Four signed 16-bit PCM WAV sources.
+- Mono and stereo source coverage.
+- Sample rates: 24000, 44100 and 48000 Hz.
+- Full-length and short-duration source audio.
+- Two shots with no source audio.
+- Six shots of 240 frames each.
+- Total duration: 1440 frames, 60 seconds at 24 FPS.
+
+Canonical storyboard preservation:
+
+- Storyboard ID and title preserved.
+- Shot identity, order and duration preserved.
+- Original image paths preserved.
+- Original camera motions preserved.
+- Audio references assigned only to generated variants.
+- Original canonical storyboard remains unchanged.
+
+Reproducibility acceptance:
+
+- Two independently generated pilot projects.
+- Eleven matching source files.
+- Byte-identical fixture manifests.
+- Matching SHA-256 hashes and file sizes.
+- All assets passed production validation.
+- Real CLI storyboard validation passed.
+- Existing project regeneration rejected.
+- All twelve existing project files preserved.
+- Validation did not initialize a cache.
+
+Quality acceptance:
+
+- Permanent fixture tests: 25 passed.
+- Combined acceptance: 138 passed.
+- Failures, errors and skipped tests: zero.
+- Generator coverage: 87.42 percent.
+- Ruff formatting: 157 files passed.
+- Mypy: 55 source files passed.
+- Git diff check passed.
+
+Generated project locations:
+
+- output/phase-h/pilot-primary-0403d79e
+- output/phase-h/pilot-reproduction-e31371b1
+
+Machine-readable evidence:
+
+- output/phase-h/t031-pytest.xml
+- output/phase-h/t031-coverage.json
+- output/phase-h/t031-pilot-projects.json
+- output/phase-h/t031-acceptance.json
+
+All five referenced evidence hashes, three source
+hashes and eleven generated source file hashes
+were verified before task closure.
+
+Known limitations:
+
+- Fixtures are synthetic technical test inputs.
+- Audio contains test tones rather than speech.
+- Reproducibility is verified in the locked environment.
+- Generator assumes trusted sequential local storage.
+- Generator is not an operating-system sandbox.
+- Developer CLI error presentation may include tracebacks.
+- Coverage does not include every entry point branch.
+- Full project regression is deferred to T035.
+- Actual pilot rendering remains in T032.

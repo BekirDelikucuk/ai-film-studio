@@ -67,7 +67,7 @@
 
 ## Phase H - End-to-End Verification
 
-- [ ] T031: Generate deterministic local image and audio test fixtures.
+- [x] T031: Generate deterministic local image and audio test fixtures.
 - [ ] T032: Render and validate the 60-second pilot storyboard.
 - [ ] T033: Verify cache reuse, cache corruption recovery and interrupted job recovery.
 - [ ] T034: Verify invalid input rejection, output protection and offline execution.
@@ -1885,3 +1885,33 @@ Phase G CLI Integration: completed.
 
 Next task: T031 Generate deterministic local image
 and audio test fixtures.
+
+## T031 Completion Evidence
+
+Status: Implemented and verified.
+
+- Reusable deterministic fixture generator implemented.
+- Six PNG and four PCM WAV sources generated.
+- Two silent shots preserved.
+- Canonical pilot storyboard preserved.
+- Independent reproduction verified.
+- Eleven of eleven source file hashes matched.
+- Fixture manifests were byte-identical.
+- Production media and CLI validation passed.
+- Existing project output protection verified.
+- All twelve existing project files preserved.
+
+Quality acceptance:
+
+- New permanent tests: 25.
+- Permanent fixture tests: 25 passed.
+- Combined acceptance: 138 passed.
+- Generator coverage: 87.42 percent.
+- Ruff, Mypy and Git diff checks passed.
+- Full regression deferred to T035.
+
+Acceptance evidence:
+output/phase-h/t031-acceptance.json
+
+Next task: T032 Render and validate the
+60-second pilot storyboard.
