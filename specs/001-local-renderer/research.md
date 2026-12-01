@@ -1,7 +1,7 @@
 # Technical Research: Local Video Renderer
 
 **Feature:** 001-local-renderer
-**Status:** Proposed technical decisions
+**Status:** Verified for Feature 001 scope
 **Version:** 1.0.0
 
 ## R-001: Video Rendering Engine
@@ -247,19 +247,21 @@ The target RTX 3050 Ti GPU is reserved for later AI workloads.
 
 CPU rendering avoids mandatory GPU contention.
 
-## Open Verification Items
+## Final Verification Items
 
-- Confirm libx264 encoder availability.
-- Confirm AAC encoder availability.
-- Confirm zoompan filter availability.
-- Confirm concat demuxer availability.
-- Verify Windows paths containing spaces.
-- Benchmark rendering speed.
-- Verify frame accuracy and audio synchronization.
-- Verify interruption recovery.
-- Verify offline execution.
+- [x] Confirm libx264 encoder availability. Evidence: T035 capability verification.
+- [x] Confirm AAC encoder availability. Evidence: T035 capability verification.
+- [x] Confirm zoompan filter availability. Evidence: T035 capability verification.
+- [x] Confirm concat demuxer availability. Evidence: T035 capability verification.
+- [x] Verify Windows paths containing spaces. Evidence: T035 production spaced-path acceptance.
+- [x] Benchmark rendering speed. Evidence: T032-T035 benchmark evidence.
+- [x] Verify frame accuracy and audio synchronization. Evidence: T019-T022 and T032 media acceptance.
+- [x] Verify interruption recovery. Evidence: T033 recovery acceptance.
+- [x] Verify offline execution. Evidence: T034 disconnected execution.
 
-These items require actual execution evidence before being marked complete.
+All nine research verification items are complete within the tested Feature 001 scope.
+
+Historical research decisions below are retained as implementation history.
 
 ## Phase E: T020 Composition Research Decision
 

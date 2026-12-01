@@ -2,7 +2,7 @@
 
 **Feature:** 001-local-renderer
 **Version:** 1.1.0
-**Status:** Partially Implemented
+**Status:** Implemented and Verified
 
 ## 1. Overview
 
@@ -2741,3 +2741,135 @@ All 16 referenced final acceptance hashes verified.
 - AI generation, TTS and upscale are outside this renderer test.
 - No production source changes or additional permanent tests.
 - Full project regression remains scheduled for T035.
+
+## Phase H: T035 Final Feature Acceptance Contract
+
+Status: Implemented and verified.
+
+### Regression Acceptance
+
+- Execute the complete permanent pytest suite.
+- Record actual collected and executed test counts.
+- Expected test count: 3668.
+- Investigate any unexpected collection difference.
+- Require zero test failures.
+- Require zero test errors.
+- Report all skips and expected failures explicitly.
+- Record JUnit XML and complete pytest output.
+- Measure production statement and branch coverage.
+- Preserve coverage JSON and HTML reports.
+- Do not disable tests to obtain acceptance.
+
+### Static Quality Acceptance
+
+- Ruff lint must pass.
+- Ruff formatting verification must pass.
+- Strict Mypy verification must pass.
+- Git diff verification must pass.
+- Production source files must remain preserved
+  unless an explicitly approved defect fix is required.
+
+### Previous Acceptance Evidence
+
+- Verify T031 deterministic fixture acceptance.
+- Verify T032 pilot film production acceptance.
+- Verify T033 cache and recovery acceptance.
+- Verify T034 offline and protection acceptance.
+- Preserve original evidence hashes.
+- Preserve original pilot media and fixture sources.
+- Preserve all previously documented evidence limitations.
+
+### Benchmark Documentation
+
+Record the measured 60-second pilot results for:
+
+- Original cold rendering.
+- Warm cache rendering.
+- Selective cache invalidation.
+- Cache corruption recovery.
+- Interrupted job recovery.
+- Authorized overwrite.
+- Real offline cold rendering.
+
+Include cache hit counts, newly rendered shot counts,
+elapsed wall-clock times and applicable limitations.
+
+### Requirements and Quickstart Acceptance
+
+- Review every existing requirements checklist item.
+- Verify the implemented feature against the approved
+  specification and implementation plan.
+- Review documented CLI examples against the actual CLI.
+- Validate the local quickstart workflow.
+- Document known limitations and deferred functionality.
+- Do not mark unverified requirements as complete.
+
+### Final Acceptance
+
+- Produce a machine-readable final acceptance report.
+- Record actual regression and static quality results.
+- Record acceptance evidence references and hashes.
+- Complete T035 only after acceptance gates pass.
+- Complete the feature task checklist.
+- Update applicable feature document status fields.
+- Create the final protected Git checkpoint.
+
+### Scope and Limitations
+
+Feature 001 is the deterministic local audiovisual
+renderer foundation.
+
+Feature 001 does not implement AI image generation,
+AI speech generation, generative video, upscaling,
+external editor automation or a complete AI film studio.
+
+Previously documented cache, cancellation, filesystem,
+network isolation and evidence limitations remain valid.
+
+The first T033 cancellation exit code remains unknown.
+A separate real cancellation test verified exit code 130.
+
+T034 native CLI stdout was not captured in the
+PowerShell transcript. Actual wrapper exit codes,
+operator-reported terminal statistics, persistent
+artifacts and independent media verification support
+the functional offline acceptance.
+
+No unsupported performance or security guarantees
+may be introduced during final documentation.
+
+
+### T035 Final Verification Evidence
+
+- Permanent regression: 3668 of 3668 tests passed.
+- Failures, errors, skips and expected failures: zero.
+- Statement coverage: 97.5316 percent.
+- Branch coverage: 93.5578 percent.
+- Combined coverage: 96.6543 percent.
+- Static quality gates: four of four passed.
+- Production source hashes: 55 preserved.
+- Historical evidence references: 54 verified.
+- HTML coverage files: 63 preserved.
+- Benchmark scenarios: seven documented.
+- Quickstart workflow: five commands passed.
+- FFmpeg capabilities: fourteen verified.
+- Windows paths containing spaces: production acceptance passed.
+- Requirement traceability: 25 FR, 12 SC and 13 CL entries.
+
+The final acceptance covers the implemented local renderer
+within the tested development environment.
+
+The structural JSON Schema and strict runtime validation
+have documented differences. Runtime validation remains
+authoritative.
+
+Historical cancellation and transcript limitations remain
+valid. No OS network sandbox, hostile filesystem guarantee,
+concurrent cache writer guarantee or crash-durability
+guarantee is established.
+
+Long-film and photorealistic-source performance remain
+unverified. AI generation is outside Feature 001.
+
+Technical acceptance evidence:
+output/phase-h/t035-technical-acceptance.json
