@@ -585,3 +585,189 @@ Asset content changes are detected through shot cache keys.
 
 T024 is complete. Physical artifact storage and validation
 remain pending in T025.
+
+## Phase F: T025 Artifact Cache Contract
+
+Status: Implemented and verified.
+
+### Storage layout
+
+The application supplies an authorized local cache root.
+
+- artifacts/<first-two-hex>/<cache-key>/artifact.mkv
+- artifacts/<first-two-hex>/<cache-key>/metadata.json
+- quarantine/<cache-key>-<unique-id>/
+
+Use .cache as the default configured cache directory.
+
+### Persistent cache metadata
+
+CachedArtifactMetadata contains:
+
+- schema_version: Literal 1.0
+- cache_key: lowercase SHA-256
+- file_hash: lowercase SHA-256
+- frame_count: strict positive integer
+- file_size_bytes: strict positive integer
+- renderer_version: nonblank string
+- ffmpeg_version: nonblank string
+- created_at: timezone-aware UTC timestamp
+
+Metadata is immutable and strictly validated.
+Unknown fields are rejected.
+
+Metadata does not contain shot IDs, storyboard IDs,
+absolute file paths or redundant duration values.
+
+Frame count is authoritative. Duration is derived.
+
+### Publication
+
+- Use a private staging directory on the target filesystem.
+- Copy media using bounded streaming reads.
+- Verify staged media before publication.
+- Record actual file size and SHA-256.
+- Flush media and metadata before publication.
+- Publish the completed directory using a same-volume rename.
+- Never replace an existing valid cache entry.
+- Remove only owned staging files on unsuccessful publication.
+- Reject cancellation before the publication commit point.
+
+### Lookup and validation
+
+A cache hit requires:
+
+- Safe authorized cache paths.
+- Supported metadata schema.
+- Matching expected cache key.
+- Matching expected renderer and FFmpeg identity.
+- Matching expected frame count.
+- Matching physical size and SHA-256.
+- Normalized H.264 video profile.
+- Exact decoded video frame count.
+- Normalized stereo 48 kHz PCM audio.
+- Exact audio sample budget.
+- Valid presentation timestamps.
+- Successful full decoding.
+
+Use existing media verification infrastructure where possible.
+
+### Invalid entries
+
+Missing entries are cache misses.
+Invalid entries must never be returned as reusable artifacts.
+
+Distinguish corruption from operational failures.
+Cancellation and timeout must propagate without quarantine.
+Unsafe paths must be rejected without destructive cleanup.
+
+Quarantine only safely identified invalid cache entries.
+A failed quarantine operation must not permit unsafe reuse.
+
+### Render job integration
+
+A validated cache entry can produce a shot-specific
+RenderArtifact using the requested shot ID.
+
+Cache metadata must remain independent of shot identity.
+Automatic render orchestration remains within T027.
+
+### Scope and limitations
+
+The MVP uses a trusted local filesystem and sequential jobs.
+Cross-process locking and hostile concurrent modifications
+are outside the current implementation scope.
+
+Atomic directory visibility does not guarantee durability
+against every power-loss scenario.
+
+Automatic eviction and storage quotas remain future work.
+
+### Capability evidence
+
+- Same-volume directory publication: passed.
+- Metadata and content preservation: passed.
+- Existing nonempty entry protection: passed.
+- Quarantine relocation: passed.
+- Storage capability smoke: 12/12 passed.
+
+### T025 Implementation Confirmation
+
+Implemented components:
+
+- CachedArtifactMetadata immutable domain model.
+- CachedMediaValidator and ArtifactCache application ports.
+- FFmpegCompleteShotVerifier.validate_cached.
+- Shared audiovisual timeline validation.
+- LocalArtifactCache content-addressed storage.
+- Strict bounded metadata parsing.
+- SHA-256 and file size verification.
+- Same-volume staged directory publication.
+- Safe quarantine for definite integrity failures.
+- Cross-shot artifact reuse.
+- Cancellation and timeout propagation.
+
+Acceptance evidence:
+
+- Storage capability smoke: 12/12 passed.
+- Metadata smoke: 21/21 passed.
+- Standalone verifier smoke: 15/15 passed.
+- Real artifact cache smoke: 17/17 passed.
+- Metadata unit tests: 93/93 passed.
+- Storage unit tests: 75/75 passed.
+- Filesystem security tests: 34/34 passed.
+- Standalone verifier unit tests: 69/69 passed.
+- Real FFmpeg integration tests: 12/12 passed.
+- New permanent tests: 283/283 passed.
+- Verifier regression: 200/200 passed.
+- Full project regression: 2678/2678 passed.
+- Full regression runtime: 234.65 seconds.
+- Overall branch-aware coverage: 97%.
+- Cache metadata coverage: 100%.
+- Artifact storage coverage: 96%.
+- Complete shot verifier coverage: 99%.
+- Ruff lint and formatting: passed, 107 files.
+- Mypy strict checks: passed, 34 source files.
+- Git diff validation: passed.
+
+Production benchmark:
+
+- Six synthetic ten-second shots.
+- 1920x1080, 24 FPS, 1440 total frames.
+- Total media duration: 60 seconds.
+- Tool identity inspection: 0.435 seconds.
+- Cache key calculation: 0.076 seconds.
+- Complete shot rendering: 37.183 seconds.
+- Cache storage: 6.506 seconds.
+- Verified cache lookup: 6.297 seconds.
+- Cold cache workflow: 43.765 seconds.
+- Warm cache workflow: 6.373 seconds.
+- Render versus lookup speedup: 5.91x.
+- Cold versus warm speedup: 6.87x.
+- Render versus lookup time reduction: 83.07%.
+- Cached media bytes: 15692205.
+- Three warm lookups per shot; median used.
+- Source and published artifact integrity preserved.
+
+Benchmark report:
+
+output/phase-f/t025-cache-benchmark-adacedf8/benchmark-report.json
+
+Implementation limitations:
+
+- Trusted local sequential filesystem operation.
+- No hostile concurrent filesystem safety guarantee.
+- No cross-process locking or automatic cache eviction.
+- Atomic visibility is not full power-loss durability.
+- Ambiguous media validation failures propagate without
+  automatic quarantine.
+- Cache key and rendered content association relies on
+  authorized application orchestration.
+- Tool and asset stability during rendering remains an
+  orchestration responsibility.
+- Performance results use synthetic media and exclude AI
+  generation, final composition and job orchestration.
+- Rare post-publication cleanup failures are not covered
+  by a transactional rollback guarantee.
+
+T025 accepted. T026 and T027 remain pending.

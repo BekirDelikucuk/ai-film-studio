@@ -8,6 +8,7 @@ from typing import Protocol
 from ai_film_studio.domain.composition import CompositionClip
 from ai_film_studio.domain.media import MediaMetadata
 from ai_film_studio.domain.models import OutputProfile, Shot
+from ai_film_studio.domain.render_job import RenderArtifact
 
 
 class PathResolver(Protocol):
@@ -261,5 +262,64 @@ class FinalMediaComposer(Protocol):
             MediaValidationError: If final media validation fails.
             ProcessTimeoutError: If execution exceeds its timeout.
             ProcessCancelledError: If the operation is cancelled.
+        """
+        ...
+
+
+class CachedMediaValidator(Protocol):
+    """Validate standalone complete audiovisual artifacts."""
+
+    def validate_cached(
+        self,
+        path: Path,
+        *,
+        expected_frames: int,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> None:
+        """Verify cached media without original intermediates.
+
+        The caller must authorize the path and verify
+        the artifact content identity.
+        """
+        ...
+
+
+class ArtifactCache(Protocol):
+    """Store and retrieve verified content-addressed artifacts."""
+
+    def lookup(
+        self,
+        cache_key: str,
+        *,
+        shot_id: str,
+        expected_frames: int,
+        profile: OutputProfile,
+        renderer_version: str,
+        ffmpeg_version: str,
+        cancel_event: Event | None = None,
+    ) -> RenderArtifact | None:
+        """Return a verified artifact or a cache miss.
+
+        Operational failures and cancellation propagate.
+        """
+        ...
+
+    def store(
+        self,
+        source_path: Path,
+        cache_key: str,
+        *,
+        shot_id: str,
+        expected_frames: int,
+        profile: OutputProfile,
+        renderer_version: str,
+        ffmpeg_version: str,
+        cancel_event: Event | None = None,
+    ) -> RenderArtifact:
+        """Verify and publish a complete artifact.
+
+        The source path must be authorized by the caller.
+        Existing valid cache entries must be preserved.
         """
         ...

@@ -55,7 +55,7 @@
 
 - [x] T023: Implement RenderJob and RenderArtifact models.
 - [x] T024: Implement deterministic SHA-256 cache keys.
-- [ ] T025: Implement cached artifact storage and validation.
+- [x] T025: Implement cached artifact storage and validation.
 - [ ] T026: Implement atomic JSON job manifests and recovery state.
 - [ ] T027: Implement render orchestration, progress reporting, failure handling and cache reuse.
 
@@ -1656,3 +1656,43 @@ Known limitations:
 - Cache storage and automatic reuse are not implemented in T024.
 
 **Next task:** T025 - Cached Artifact Storage and Validation.
+
+## T025 Completion Evidence
+
+Status: Completed and verified.
+
+Implemented persistent local content-addressed artifact
+storage, independent media validation, strict metadata
+parsing, protected publication and corruption quarantine.
+
+- Storage capability: 12/12.
+- Metadata smoke: 21/21.
+- Standalone verifier smoke: 15/15.
+- Real cache smoke: 17/17.
+- Permanent T025 tests: 283/283.
+- Production benchmark: 6/6.
+- Full project regression: 2678 passed.
+- Regression runtime: 234.65 seconds.
+- Project coverage: 97%.
+- Metadata / storage / verifier coverage: 100% / 96% / 99%.
+- Ruff: passed, 107 files formatted.
+- Mypy: passed, 34 source files.
+- Git diff check: passed.
+
+The 60-second production benchmark measured:
+
+- Complete shot render: 37.183 seconds.
+- Verified cache lookup: 6.297 seconds.
+- Cold cache workflow: 43.765 seconds.
+- Warm cache workflow: 6.373 seconds.
+- Render versus lookup speedup: 5.91x.
+- Render versus lookup time reduction: 83.07%.
+- Cold versus warm speedup: 6.87x.
+
+The benchmark excludes AI generation, final composition
+and automatic orchestration.
+
+The trusted sequential filesystem scope and documented
+cache limitations remain applicable.
+
+Next task: T026 Atomic JSON Job Manifests and Recovery State.

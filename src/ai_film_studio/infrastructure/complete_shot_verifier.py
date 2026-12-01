@@ -404,6 +404,27 @@ class FFmpegCompleteShotVerifier:
             "Video presentation timestamps changed during muxing.",
         )
 
+        self._verify_timeline(
+            after,
+            target_audio,
+            target_pts,
+            expected_frames,
+            expected_samples,
+            profile,
+            cancel_event,
+        )
+
+    def _verify_timeline(
+        self,
+        after: dict[str, Any],
+        target_audio: dict[str, Any],
+        target_pts: list[Fraction],
+        expected_frames: int,
+        expected_samples: int,
+        profile: OutputProfile,
+        cancel_event: Event | None,
+    ) -> None:
+        """Verify shared audiovisual presentation timelines."""
         ordered_pts = sorted(target_pts)
 
         self._require(
@@ -486,6 +507,165 @@ class FFmpegCompleteShotVerifier:
         self._require(
             abs(duration - Fraction(expected_frames, profile.fps)) <= END_TOLERANCE,
             "Container duration outside tolerance.",
+        )
+
+    def validate_cached(
+        self,
+        path: Path,
+        *,
+        expected_frames: int,
+        profile: OutputProfile,
+        cancel_event: Event | None = None,
+    ) -> None:
+        """Verify a standalone complete shot without source intermediates.
+
+        The caller must authorize paths and verify cache content identity.
+        """
+
+        self._check_cancelled(cancel_event)
+
+        if type(expected_frames) is not int or expected_frames <= 0:
+            raise MediaValidationError("Expected a positive integer frame count.")
+
+        if expected_frames * SAMPLES_PER_FRAME * PCM_FRAME_BYTES > ((2**32 - 1) - 4096):
+            raise MediaValidationError("Expected PCM data exceeds supported WAV size.")
+
+        if not isinstance(profile, OutputProfile):
+            raise MediaValidationError("Expected an OutputProfile model.")
+
+        if (
+            not isinstance(path, Path)
+            or not path.is_absolute()
+            or path.drive.startswith("\\\\")
+            or path.suffix.lower() != ".mkv"
+        ):
+            raise MediaValidationError("Expected an absolute local MKV path.")
+
+        try:
+            if not path.is_file():
+                raise MediaValidationError("Cached media file is missing.")
+
+        except OSError as exc:
+            raise MediaValidationError("Cannot inspect cached media.") from exc
+
+        expected_samples = expected_frames * SAMPLES_PER_FRAME
+
+        self._verify_metadata(
+            path,
+            expected_frames,
+            profile,
+            cancel_event,
+        )
+
+        payload = self._inspect_packets(
+            path,
+            cancel_event,
+        )
+
+        try:
+            self._verify_cached_packets(
+                payload,
+                expected_frames,
+                expected_samples,
+                profile,
+                cancel_event,
+            )
+
+        except (
+            KeyError,
+            TypeError,
+            ValueError,
+            ZeroDivisionError,
+        ) as exc:
+            raise MediaValidationError(f"Invalid cached shot packet metadata: {exc}") from exc
+
+        self._check_cancelled(cancel_event)
+
+        try:
+            with TemporaryDirectory(
+                prefix=".cached-verify-",
+                dir=path.parent,
+            ) as directory:
+                extracted = Path(directory) / "extracted.wav"
+
+                self._extract_audio(
+                    path,
+                    extracted,
+                    cancel_event,
+                )
+
+                self._pcm_signature(
+                    extracted,
+                    expected_samples,
+                    cancel_event,
+                )
+
+        except OSError as exc:
+            raise MediaValidationError(f"Unable to verify cached PCM audio: {exc}") from exc
+
+        self._check_cancelled(cancel_event)
+
+        self._decoder.validate(
+            path,
+            cancel_event=cancel_event,
+        )
+
+        self._check_cancelled(cancel_event)
+
+    def _verify_cached_packets(
+        self,
+        payload: dict[str, Any],
+        expected_frames: int,
+        expected_samples: int,
+        profile: OutputProfile,
+        cancel_event: Event | None,
+    ) -> None:
+        """Verify standalone packet counts and media timelines."""
+
+        self._check_cancelled(cancel_event)
+
+        video = self._stream(payload, "video")
+        audio = self._stream(payload, "audio")
+
+        self._require(
+            len(payload["streams"]) == 2,
+            "Unexpected cached stream count.",
+        )
+
+        self._require(
+            video["sample_aspect_ratio"] == "1:1" and video["color_range"] == "tv",
+            "Unexpected video aspect ratio or color range.",
+        )
+
+        video_packets = self._packets(
+            payload,
+            video["index"],
+        )
+
+        self._require(
+            len(video_packets) == expected_frames,
+            "Unexpected video packet count.",
+        )
+
+        self._validated_hash(video["extradata_hash"])
+
+        target_pts: list[Fraction] = []
+
+        for packet in video_packets:
+            self._check_cancelled(cancel_event)
+
+            self._validated_hash(packet["data_hash"])
+
+            target_pts.append(Fraction(packet["pts_time"]))
+
+        self._verify_timeline(
+            payload,
+            audio,
+            target_pts,
+            expected_frames,
+            expected_samples,
+            profile,
+            cancel_event,
         )
 
     @staticmethod
