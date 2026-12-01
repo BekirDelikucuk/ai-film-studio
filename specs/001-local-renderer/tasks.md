@@ -54,7 +54,7 @@
 ## Phase F - Cache and Recovery
 
 - [x] T023: Implement RenderJob and RenderArtifact models.
-- [ ] T024: Implement deterministic SHA-256 cache keys.
+- [x] T024: Implement deterministic SHA-256 cache keys.
 - [ ] T025: Implement cached artifact storage and validation.
 - [ ] T026: Implement atomic JSON job manifests and recovery state.
 - [ ] T027: Implement render orchestration, progress reporting, failure handling and cache reuse.
@@ -1565,3 +1565,94 @@ Known limitations:
 - Recovery requires a separate validated operation.
 
 **Next task:** T024 - Deterministic SHA-256 Cache Keys.
+
+### T024: Deterministic SHA-256 Cache Keys Completion Evidence
+
+Status: Implemented and verified.
+
+Production implementation:
+
+- infrastructure/cache_keys.py
+- Shared build_video_filter() implementation.
+- Canonical UTF-8 JSON serialization.
+- Streaming SHA-256 file hashing.
+- Immutable MediaToolIdentity model.
+- Explicit intermediate renderer revision.
+- Deterministic shot cache identity generation.
+- Separate canonical storyboard identity generation.
+
+Cache identity acceptance:
+
+- Source image and audio content hashes included.
+- Explicit silence identity included.
+- Effective image input format included.
+- Authoritative frame count included.
+- Camera motion and effective filter included.
+- Complete output profile included.
+- Intermediate media profile included.
+- Renderer revision included.
+- FFmpeg and FFprobe version and executable hashes included.
+- Shot identifiers and filenames excluded.
+- File timestamps excluded.
+- Storyboard shot order preserved in storyboard identity.
+
+Security acceptance:
+
+- Bounded 1 MiB streaming reads.
+- Symbolic links rejected.
+- Windows junctions and reparse points rejected.
+- Detectable file changes before, during and after hashing rejected.
+- File growth and truncation rejected.
+- Cancellation and process timeout preserved.
+- Executable stability checked before and after hashing.
+- Executable stability checked after version inspection.
+- Real FFmpeg and FFprobe executable identities preserved.
+
+Verification:
+
+- Initial hash capability: 7/7 passed.
+- Production smoke: 26 successful checks.
+- Initial smoke script had an incorrect expected count of 25.
+- Cache identity unit tests: 101 passed.
+- Filesystem security tests: 15 passed.
+- Media tool identity tests: 26 passed.
+- Total permanent T024 tests: 142 passed.
+- Real tool identity regression: 3/3 passed.
+- Final cache identity stability: 3/3 passed.
+- Full project regression: 2395 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Full regression time: 239.22 seconds.
+- Cache module branch-aware coverage: 100%.
+- Cache module statements: 156.
+- Cache module branches: 56.
+- Overall project coverage: 97%.
+- Ruff lint: passed.
+- Ruff format: 100 files compliant.
+- Mypy: 32 source files compliant.
+- Git diff check: passed.
+
+Production identity evidence:
+
+- FFmpeg executable SHA-256:
+  3ab4a9c404504ebff6662d6a48661db952f88ee7fb7d5949a711cad7a763b2cf
+- FFprobe executable SHA-256:
+  ff181a5b52664aae7a9f673c3a718440706b33511e8a3e38064ff4f21f1a7bed
+- Synthetic reference shot cache key:
+  ab2c3747888d08358d2b7a908d28a771e5f6c2b9a007b0a38b046b037adf090c
+- Reference storyboard hash:
+  ac9534c0092918c6c9385fd5f364fcb1831646d23363cbd8438c6a48a1310675
+- Initial real tool identity inspection: 0.426 seconds.
+- Two repeated real identity inspections: 0.938 seconds.
+
+Known limitations:
+
+- Cache identities do not establish physical artifact validity.
+- The application layer owns source path authorization.
+- Source files must remain stable during rendering.
+- Hostile concurrent filesystem changes are outside MVP guarantees.
+- Executable hashes do not fingerprint the entire runtime environment.
+- Renderer contract revision requires deliberate maintenance.
+- Cache storage and automatic reuse are not implemented in T024.
+
+**Next task:** T025 - Cached Artifact Storage and Validation.

@@ -481,3 +481,107 @@ in Sections 6 and 7, with the following implementation rules.
 
 T023 is complete. Physical cache and recovery implementation
 remain pending in T024-T027.
+
+## Phase F: T024 Deterministic Cache Identity Contract
+
+Status: Implemented and verified.
+
+### Canonical identity
+
+- Use SHA-256 over compact, sorted-key UTF-8 JSON.
+- Use explicit cache schema version 1.0.
+- Reject non-finite JSON numbers.
+- Produce lowercase 64-character hexadecimal digests.
+- Hash source file bytes rather than names or timestamps.
+- Use bounded streaming reads with cancellation checks.
+
+### Shot cache identity inputs
+
+- Image content SHA-256.
+- Effective image input format: PNG or JPEG.
+- Audio content SHA-256 or explicit silence marker.
+- Authoritative integer frame count.
+- Requested camera motion.
+- Effective FFmpeg video filter expression.
+- Complete validated OutputProfile.
+- Intermediate media profile.
+- Renderer implementation version.
+- FFmpeg build version and executable SHA-256.
+- FFprobe build version and executable SHA-256.
+
+### Shared renderer parameters
+
+Extract the existing video filter algorithm into a pure
+shared function. Preserve all existing rendering behavior.
+
+Both rendering and cache identity generation must use
+the same filter implementation.
+
+### Renderer version
+
+Use an explicit intermediate renderer contract revision.
+Increment this revision whenever relevant rendering,
+normalization, muxing or verification behavior changes.
+
+The package version alone is not sufficient.
+
+### Tool identity
+
+Inspect both configured local media executables.
+Hash each executable once per render-session initialization.
+Do not execute version discovery for every shot.
+Use the executable identities in the shot cache payload.
+
+Executable identity is not a complete fingerprint of
+external libraries, CPU behavior or operating system state.
+
+### Invalidation
+
+Exclude shot identifiers, asset filenames, absolute paths,
+file timestamps and storyboard titles from shot cache keys.
+
+Identical content with the same effective media format and
+render configuration must generate identical shot cache keys.
+
+Changes to any identity input must generate a new key.
+
+### Storyboard identity
+
+Compute a separate canonical hash of the validated storyboard.
+Preserve shot order and all serialized storyboard fields.
+
+Storyboard identity is distinct from shot cache identity.
+Asset content changes are detected through shot cache keys.
+
+### Security and scope
+
+- Source paths must be authorized by the application layer.
+- Reject unsupported or nonlocal source paths.
+- Reject symbolic links and filesystem reparse points.
+- Reject files that change detectably during hashing.
+- Inputs and tools must remain stable during the render session.
+- Hostile concurrent filesystem modifications are outside MVP scope.
+- T024 does not create or validate physical cached artifacts.
+- T025 owns cache storage and media integrity verification.
+- T027 owns cache reuse and source stability orchestration.
+
+### Implementation confirmation
+
+- Deterministic cache identities implemented in cache_keys.py.
+- Shared filter algorithm used by renderer and cache key builder.
+- Media tool identity includes version and executable digest.
+- File identity inspection hardened against detectable changes.
+- Shot cache identity and storyboard identity remain separate.
+- No physical cache storage introduced by T024.
+
+### Verification
+
+- Permanent cache tests: 142 passed.
+- Filesystem and tool identity tests: 41 passed.
+- Final production identity stability: 3/3 passed.
+- Full project regression: 2395 passed.
+- Cache module coverage: 100%.
+- Overall project coverage: 97%.
+
+T024 is complete. Physical artifact storage and validation
+remain pending in T025.

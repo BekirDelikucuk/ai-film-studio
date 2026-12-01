@@ -34,6 +34,83 @@ _IMAGE_EXTENSIONS = frozenset(
 )
 
 
+def build_video_filter(shot: Shot, profile: OutputProfile) -> str:
+    """Build normalized static or animated video filters."""
+    width = profile.width
+    height = profile.height
+
+    if shot.camera_motion == CameraMotion.STATIC or shot.frame_count == 1:
+        return (
+            f"crop=w='max(1,min(iw,ih*{width}/{height}))':"
+            f"h='max(1,min(ih,iw*{height}/{width}))':"
+            "exact=1,"
+            f"scale={width}:{height}:"
+            "force_original_aspect_ratio=increase:"
+            "force_divisible_by=2:"
+            "flags=lanczos:out_range=tv,"
+            f"crop={width}:{height},"
+            "setsar=1,"
+            f"format={profile.pixel_format},"
+            "setparams=range=tv"
+        )
+
+    if shot.camera_motion not in (
+        CameraMotion.ZOOM_IN,
+        CameraMotion.ZOOM_OUT,
+        CameraMotion.PAN_LEFT,
+        CameraMotion.PAN_RIGHT,
+    ):
+        raise RenderError(f"Unsupported camera motion: {shot.camera_motion}")
+
+    working_width = width * 4
+    working_height = height * 4
+
+    progress = f"(on/{shot.frame_count - 1})"
+    eased = f"({progress}*{progress}*(3-2*{progress}))"
+
+    x_expression = "iw/2-iw/zoom/2"
+    y_expression = "ih/2-ih/zoom/2"
+
+    if shot.camera_motion == CameraMotion.ZOOM_IN:
+        expression = f"1+0.15*{eased}"
+
+    elif shot.camera_motion == CameraMotion.ZOOM_OUT:
+        expression = f"1.15-0.15*{eased}"
+
+    elif shot.camera_motion == CameraMotion.PAN_LEFT:
+        expression = "1.15"
+        x_expression = f"(iw-iw/zoom)*(1-{eased})"
+
+    elif shot.camera_motion == CameraMotion.PAN_RIGHT:
+        expression = "1.15"
+        x_expression = f"(iw-iw/zoom)*{eased}"
+
+    else:
+        raise RenderError(f"Unsupported camera motion: {shot.camera_motion}")
+
+    return (
+        f"crop=w='max(1,min(iw,ih*{width}/{height}))':"
+        f"h='max(1,min(ih,iw*{height}/{width}))':"
+        "exact=1,"
+        f"scale={working_width}:{working_height}:"
+        "force_original_aspect_ratio=increase:"
+        "force_divisible_by=2:"
+        "flags=lanczos:out_range=tv,"
+        f"crop={working_width}:{working_height},"
+        "setsar=1,"
+        f"format={profile.pixel_format},"
+        f"zoompan=z='{expression}':"
+        f"x='{x_expression}':"
+        f"y='{y_expression}':"
+        f"d={shot.frame_count}:"
+        f"s={width}x{height}:"
+        f"fps={profile.fps},"
+        "setsar=1,"
+        f"format={profile.pixel_format},"
+        "setparams=range=tv"
+    )
+
+
 class FFmpegShotRenderer:
     """Render and verify local video-only shot intermediates."""
 
@@ -196,80 +273,8 @@ class FFmpegShotRenderer:
         shot: Shot,
         profile: OutputProfile,
     ) -> str:
-        """Build normalized static or animated video filters."""
-        width = profile.width
-        height = profile.height
-
-        if shot.camera_motion == CameraMotion.STATIC or shot.frame_count == 1:
-            return (
-                f"crop=w='max(1,min(iw,ih*{width}/{height}))':"
-                f"h='max(1,min(ih,iw*{height}/{width}))':"
-                "exact=1,"
-                f"scale={width}:{height}:"
-                "force_original_aspect_ratio=increase:"
-                "force_divisible_by=2:"
-                "flags=lanczos:out_range=tv,"
-                f"crop={width}:{height},"
-                "setsar=1,"
-                f"format={profile.pixel_format},"
-                "setparams=range=tv"
-            )
-
-        if shot.camera_motion not in (
-            CameraMotion.ZOOM_IN,
-            CameraMotion.ZOOM_OUT,
-            CameraMotion.PAN_LEFT,
-            CameraMotion.PAN_RIGHT,
-        ):
-            raise RenderError(f"Unsupported camera motion: {shot.camera_motion}")
-
-        working_width = width * 4
-        working_height = height * 4
-
-        progress = f"(on/{shot.frame_count - 1})"
-        eased = f"({progress}*{progress}*(3-2*{progress}))"
-
-        x_expression = "iw/2-iw/zoom/2"
-        y_expression = "ih/2-ih/zoom/2"
-
-        if shot.camera_motion == CameraMotion.ZOOM_IN:
-            expression = f"1+0.15*{eased}"
-
-        elif shot.camera_motion == CameraMotion.ZOOM_OUT:
-            expression = f"1.15-0.15*{eased}"
-
-        elif shot.camera_motion == CameraMotion.PAN_LEFT:
-            expression = "1.15"
-            x_expression = f"(iw-iw/zoom)*(1-{eased})"
-
-        elif shot.camera_motion == CameraMotion.PAN_RIGHT:
-            expression = "1.15"
-            x_expression = f"(iw-iw/zoom)*{eased}"
-
-        else:
-            raise RenderError(f"Unsupported camera motion: {shot.camera_motion}")
-
-        return (
-            f"crop=w='max(1,min(iw,ih*{width}/{height}))':"
-            f"h='max(1,min(ih,iw*{height}/{width}))':"
-            "exact=1,"
-            f"scale={working_width}:{working_height}:"
-            "force_original_aspect_ratio=increase:"
-            "force_divisible_by=2:"
-            "flags=lanczos:out_range=tv,"
-            f"crop={working_width}:{working_height},"
-            "setsar=1,"
-            f"format={profile.pixel_format},"
-            f"zoompan=z='{expression}':"
-            f"x='{x_expression}':"
-            f"y='{y_expression}':"
-            f"d={shot.frame_count}:"
-            f"s={width}x{height}:"
-            f"fps={profile.fps},"
-            "setsar=1,"
-            f"format={profile.pixel_format},"
-            "setparams=range=tv"
-        )
+        """Delegate to the shared video filter builder."""
+        return build_video_filter(shot, profile)
 
     def _execute(
         self,
