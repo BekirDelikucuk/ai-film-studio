@@ -61,7 +61,7 @@
 
 ## Phase G - CLI Integration
 
-- [ ] T028: Implement application configuration and dependency construction.
+- [x] T028: Implement application configuration and dependency construction.
 - [ ] T029: Implement validate, render and inspect CLI commands.
 - [ ] T030: Implement CLI error handling, output protection and entry point.
 
@@ -1781,3 +1781,33 @@ Human playback review is not claimed by this evidence.
 
 Next task: T028 Application Configuration and
 Dependency Construction.
+
+## T028 Completion Evidence
+
+Status: Implemented and verified.
+
+- Immutable explicit application configuration implemented.
+- Secure local project layout initialization implemented.
+- Production dependency construction implemented.
+- Read-only validation construction verified.
+- Project-independent inspection construction verified.
+- Explicit executable configuration verified.
+- Operation timeout propagation verified.
+- Real local FFmpeg rendering through the production factory verified.
+- Cache reuse across independent dependency graphs verified.
+
+Quality acceptance:
+
+- New permanent tests: 175.
+- Full regression: 3432 passed.
+- Failures, errors and skipped tests: zero.
+- Overall coverage: 96.74 percent.
+- Configuration coverage: 100 percent.
+- Bootstrap coverage: 100 percent.
+- Project layout coverage: 87.31 percent.
+- Ruff, Mypy and Git diff checks passed.
+
+Acceptance evidence:
+output/phase-g/t028-acceptance.json
+
+Next task: T029 Implement validate, render and inspect CLI commands.

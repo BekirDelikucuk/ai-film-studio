@@ -1268,3 +1268,227 @@ Known limitations:
 - No-cache mode retains artifacts without shared cache reuse.
 - Complete CLI configuration and presentation remain
   within T028 through T030.
+
+## Phase G: T028 Application Configuration Contract
+
+Status: Implemented and verified.
+
+### Configuration Boundary
+
+Configuration is trusted operator input, never storyboard data.
+
+Introduce an immutable, strictly validated ApplicationSettings
+model in config.py.
+
+Configuration construction must not create directories,
+execute subprocesses or access external services.
+
+Settings are supplied explicitly by the caller. Automatic
+environment variable and dotenv loading are outside this task.
+Existing controlled PATH discovery remains supported.
+
+### Project Layout
+
+Introduce a validated ProjectLayout and local filesystem
+initialization adapter.
+
+Default layout:
+
+- project_root: explicitly supplied local directory
+- asset_root: project_root/assets
+- output_root: project_root/output
+- cache_root: project_root/.cache
+- jobs_root: cache_root/jobs
+
+Directory names are single safe path components.
+
+Asset, output and cache roots must be distinct, including
+case-insensitive comparison on Windows.
+
+The project and asset roots must already exist.
+
+Render initialization may create missing output, cache and
+jobs directories only after layout preflight succeeds.
+
+Validation dependency construction is read-only and requires
+existing project, asset and output roots.
+
+Missing input directories must not be created automatically.
+
+Reject network paths, traversal, reserved Windows names,
+symbolic links and detectable reparse points.
+
+Inspect existing ancestors before creating directories.
+
+No existing file or directory may be overwritten.
+
+Directory creation is not a multi-directory atomic transaction.
+
+### Local Tool Configuration
+
+Optional explicit absolute FFmpeg and FFprobe executable paths
+are accepted from trusted operator settings.
+
+FFmpegDiscovery remains responsible for executable verification
+and controlled PATH lookup.
+
+Discovery does not execute subprocesses.
+
+Default probe, decode, render and composition operation
+timeouts are 120 seconds.
+
+Timeouts must be finite positive numbers, excluding booleans.
+
+Timeout configuration applies to individual media operations,
+not the entire render job.
+
+Existing internal tool-identity inspection limits remain
+unchanged unless explicitly extended in a later task.
+
+### Output Profile
+
+Reuse the existing immutable OutputProfile domain model.
+
+Keep fixed 1920x1080, 24 FPS, H.264, yuv420p and
+48 kHz stereo AAC delivery parameters.
+
+Allow existing validated CRF and encoder preset settings.
+
+Cache use and overwrite authorization remain per-request
+RenderRequest options rather than implicit global switches.
+
+### Dependency Construction
+
+Introduce a CLI-independent composition root in bootstrap.py.
+
+Provide separate dependency construction functions:
+
+- build_validation_dependencies
+- build_render_dependencies
+- build_inspection_dependencies
+
+Validation construction must not discover executables
+or create persistent cache state.
+
+Render construction must wire the existing verified
+production adapters into RenderService.
+
+Inspection construction must not require project layout
+or initialize project directories.
+
+Reuse one ProcessRunner within each media dependency graph.
+
+Do not use global mutable service instances.
+
+Dependency construction must not start rendering.
+
+### Acceptance Requirements
+
+- Strict settings validation and immutability.
+- No filesystem writes during settings construction.
+- Safe layout preflight and render directory initialization.
+- Existing input and output protection.
+- Explicit executable override behavior.
+- Timeout propagation to configured media adapters.
+- Read-only validation dependency construction.
+- Project-independent media inspection construction.
+- Real local FFmpeg rendering using production factory.
+- Existing regression suite remains passing.
+
+### Scope Limitations
+
+No CLI commands or entry-point changes in T028.
+No model downloads, cloud services or external API calls.
+No automatic dotenv loading.
+No cross-process locking.
+No hostile concurrent filesystem mutation guarantee.
+No new cache eviction or retention policy.
+
+### T028 Implementation and Verification Evidence
+
+Baseline Git checkpoint: 0811b4f.
+
+Implemented production components:
+
+- config.py
+- bootstrap.py
+- infrastructure/project_layout.py
+
+Configuration behavior:
+
+- Immutable ApplicationSettings, ToolSettings and TimeoutSettings.
+- Explicit operator-controlled configuration.
+- No automatic environment or dotenv configuration loading.
+- Validated local executable overrides.
+- Finite positive operation timeouts.
+- Reuse of the immutable OutputProfile domain model.
+- Default output profile remains 1920x1080 at 24 FPS.
+
+Filesystem behavior:
+
+- Existing project and asset roots required.
+- Safe output, cache and jobs directory initialization.
+- Directory overlap rejection.
+- Symbolic link and detectable reparse point rejection.
+- Windows junction rejection.
+- Existing output preservation.
+- Read-only validation layout preparation.
+
+Production dependency construction:
+
+- build_validation_dependencies.
+- build_inspection_dependencies.
+- build_render_dependencies.
+- Shared ProcessRunner within each media dependency graph.
+- Independent dependency graphs across factory calls.
+- No rendering or subprocess execution during construction.
+- Timeout propagation to configured media operations.
+- Actual production RenderService construction.
+
+Permanent tests added: 175.
+
+- Unit tests: 173 passed.
+- Integration tests: 2 passed.
+- Combined T028 acceptance: 175 passed.
+- Full project regression: 3432 passed.
+- Failures: 0.
+- Errors: 0.
+- Skipped: 0.
+- JUnit elapsed seconds: 407.937.
+- Project coverage: 96.74 percent.
+- Configuration coverage: 100.00 percent.
+- Bootstrap coverage: 100.00 percent.
+- Project layout coverage: 87.31 percent.
+- Ruff formatting: 143 files passed.
+- Mypy: 49 source files passed.
+- Git diff check passed.
+
+Real local integration verified:
+
+- Storyboard and asset validation without FFmpeg discovery.
+- Production factory cold-cache rendering.
+- Cache reuse after constructing an independent dependency graph.
+- Persistent job manifest preservation.
+- Project-independent media inspection and decoding.
+- Transient workspace cleanup.
+
+Machine-readable evidence:
+
+- output/phase-g/t028-pytest.xml
+- output/phase-g/t028-coverage.json
+- output/phase-g/t028-acceptance.json
+
+The acceptance report contains SHA-256 hashes of its
+original pytest and coverage reports.
+
+Known limitations:
+
+- Validation construction requires an existing output root.
+- Inspection construction requires both FFmpeg and FFprobe.
+- Explicit settings do not automatically load environment variables.
+- OutputProfile must be passed explicitly to RenderRequest.
+- Directory initialization is not a multi-directory transaction.
+- Internal tool identity inspection timeouts remain unchanged.
+- Trusted sequential local execution is assumed.
+- No hostile concurrent filesystem mutation guarantee.
+- CLI commands and entry points remain in T029 and T030.
