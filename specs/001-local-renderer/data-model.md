@@ -1492,3 +1492,259 @@ Known limitations:
 - Trusted sequential local execution is assumed.
 - No hostile concurrent filesystem mutation guarantee.
 - CLI commands and entry points remain in T029 and T030.
+
+## Phase G: T029 CLI Commands Contract
+
+Status: Implemented and verified.
+
+### Interface Boundary
+
+Implement a Typer application in interfaces/cli.py.
+
+Use Rich for readable local terminal output.
+
+CLI commands must delegate to existing application services
+and the verified production composition root.
+
+Do not duplicate rendering, asset validation, cache or
+manifest persistence logic.
+
+Importing the CLI module must not initialize directories,
+discover executables or execute subprocesses.
+
+### Storyboard Loading
+
+Introduce a dedicated local storyboard loading adapter.
+
+Accept explicitly selected local JSON storyboard files.
+
+Require regular readable files.
+Reject symbolic links, detectable reparse points,
+network paths and unsafe file types.
+
+Apply a bounded input size of 4 MiB.
+
+Decode UTF-8 JSON and reject duplicate object keys
+and non-standard non-finite JSON constants.
+
+Validate the parsed document using the existing strict
+Storyboard domain model.
+
+Do not load remote schemas or access external resources.
+
+The storyboard file is an explicitly selected operator
+input. Its asset references remain constrained by the
+existing authorized asset root policy.
+
+### Validate Command
+
+validate STORYBOARD --project-root PATH
+
+Load and validate the storyboard.
+
+Construct only validation dependencies.
+
+Validate all referenced assets.
+
+Display storyboard ID, title, shot count, total frame
+count, duration and successful validation status.
+
+Do not initialize output directories, persistent cache
+or job state.
+
+The configured project, asset and output roots must
+already exist under the current T028 contract.
+
+### Render Command
+
+render STORYBOARD --project-root PATH --output NAME.mp4
+
+Optional flags:
+
+- --overwrite
+- --no-cache
+
+Use ApplicationSettings and build_render_dependencies.
+
+Pass the configured OutputProfile explicitly into
+RenderRequest.
+
+Default to cache enabled and overwrite disabled.
+
+Do not convert the output name into an unrestricted
+absolute path.
+
+Pass output authorization to RenderService.
+
+Display real RenderProgress events and final RenderResult
+information.
+
+Do not report success before RenderService returns.
+
+### Inspect Command
+
+inspect VIDEO
+
+Construct project-independent inspection dependencies.
+
+Inspect local supported media with frame counting enabled.
+
+Display container metadata and available video and audio
+stream properties.
+
+Unknown or unavailable metadata must not be fabricated.
+
+Inspection is not a claim of full decode validation.
+
+### Output Presentation
+
+Use literal-safe rendering of untrusted storyboard titles,
+shot identifiers, file paths and metadata.
+
+Use bounded, readable progress output.
+
+Do not expose environment secrets.
+
+Keep the CLI usable in redirected and non-interactive
+terminal sessions.
+
+### Acceptance
+
+Test command parsing using Typer CliRunner.
+
+Verify dependency construction and service delegation.
+
+Verify strict storyboard loading and malformed input
+rejection.
+
+Verify cache and overwrite flag forwarding.
+
+Verify validation does not discover media executables.
+
+Verify inspection requires no project layout.
+
+Verify real local FFmpeg rendering through the CLI app.
+
+### Scope Limitations
+
+T029 implements command behavior and presentation.
+
+Centralized exception-to-exit-code mapping, interrupt
+handling and installed/module entry points belong to T030.
+
+No external APIs or cloud services.
+
+No automatic environment or dotenv configuration loading.
+
+No interactive prompts or destructive default actions.
+
+### T029 Implementation and Verification Evidence
+
+Baseline Git checkpoint: 54453a7.
+
+Implemented production modules:
+
+- infrastructure/storyboard_loader.py
+- interfaces/cli.py
+
+Storyboard loading:
+
+- Explicit local JSON file selection.
+- Maximum input size of 4 MiB.
+- UTF-8 and UTF-8 BOM support.
+- Duplicate JSON object key rejection.
+- Non-standard JSON constant rejection.
+- Strict Storyboard domain validation.
+- Regular file and filesystem identity checks.
+- Symbolic link and detectable reparse point rejection.
+- Windows reserved filename rejection.
+- Unsafe path component and alternate data stream rejection.
+- Source storyboard preservation.
+
+CLI functionality:
+
+- Typer application with validate, render and inspect commands.
+- Rich terminal presentation.
+- Read-only storyboard and asset validation.
+- Production dependency construction through bootstrap.
+- Real RenderService orchestration.
+- Explicit OutputProfile forwarding.
+- Cache enabled by default.
+- Overwrite disabled by default.
+- Explicit --overwrite authorization.
+- Explicit --no-cache behavior.
+- Actual RenderProgress event reporting.
+- Final RenderResult presentation.
+- Project-independent local media inspection.
+- Frame counting and available stream metadata display.
+
+Terminal presentation safety:
+
+- Literal Rich Text rendering.
+- Non-printable character escaping.
+- Terminal escape sequence neutralization.
+- Storyboard title and shot identifier sanitization.
+- Warning message sanitization.
+- Printable Unicode text preservation.
+
+Permanent tests added: 115.
+
+- Unit tests: 113 passed.
+- Security tests: 40 passed, included in unit tests.
+- Real integration tests: 2 passed.
+- Final targeted acceptance: 115 passed.
+- Full project regression: 3547 passed.
+- Failures: 0.
+- Errors: 0.
+- Skipped: 0.
+- JUnit elapsed seconds: 446.834.
+- Project coverage: 96.68 percent.
+- CLI coverage: 99.15 percent.
+- Storyboard loader coverage: 90.91 percent.
+- Ruff formatting: 149 files passed.
+- Mypy: 51 source files passed.
+- Git diff check passed.
+
+Real CLI integration evidence:
+
+- Three-shot synthetic storyboard.
+- Total duration: 3 seconds.
+- Total frames: 72.
+- Resolution: 1920x1080.
+- Frame rate: 24 FPS.
+- Video codec: H.264.
+- Pixel format: yuv420p.
+- Audio codec: AAC.
+- Audio sample rate: 48000 Hz.
+- Audio channels: 2.
+- Cold-cache rendering: 13.058 seconds.
+- Warm-cache rendering: 6.881 seconds.
+- No-cache rendering: 12.855 seconds.
+- Authorized overwrite: 6.758 seconds.
+- Warm-cache reuse: three hits, zero newly rendered shots.
+- Existing output rejected without overwrite authorization.
+- Historical manifest preservation verified.
+- Transient workspace cleanup verified.
+- Output media inspection and complete decoding verified.
+
+Machine-readable evidence:
+
+- output/phase-g/t029-pytest.xml
+- output/phase-g/t029-coverage.json
+- output/phase-g/t029-acceptance.json
+
+The acceptance report records SHA-256 hashes of the
+original test reports and all six new production and
+test files. These hashes were rechecked before closure.
+
+Known limitations:
+
+- Centralized exception-to-exit-code mapping belongs to T030.
+- Installed and module entry points belong to T030.
+- Operation cancellation and interrupt presentation belong to T030.
+- Inspection reports metadata and is not full decode validation.
+- Validation requires existing project, asset and output roots.
+- Benchmark results apply to short synthetic media only.
+- Human cinematic quality acceptance is not established.
+- Trusted sequential local execution is assumed.
+- No hostile concurrent filesystem mutation guarantee.

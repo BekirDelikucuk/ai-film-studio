@@ -62,7 +62,7 @@
 ## Phase G - CLI Integration
 
 - [x] T028: Implement application configuration and dependency construction.
-- [ ] T029: Implement validate, render and inspect CLI commands.
+- [x] T029: Implement validate, render and inspect CLI commands.
 - [ ] T030: Implement CLI error handling, output protection and entry point.
 
 ## Phase H - End-to-End Verification
@@ -1811,3 +1811,36 @@ Acceptance evidence:
 output/phase-g/t028-acceptance.json
 
 Next task: T029 Implement validate, render and inspect CLI commands.
+
+## T029 Completion Evidence
+
+Status: Implemented and verified.
+
+- Strict local storyboard JSON loader implemented.
+- Validate, render and inspect CLI commands implemented.
+- Typer parsing and help presentation verified.
+- Production factory and RenderService delegation verified.
+- Real local FFmpeg CLI rendering verified.
+- Warm-cache reuse and no-cache rendering verified.
+- Existing output protection verified.
+- Explicit overwrite authorization verified.
+- Media metadata inspection verified.
+- Unsafe filesystem path rejection verified.
+- Terminal-safe presentation verified.
+
+Quality acceptance:
+
+- New permanent tests: 115.
+- Full regression: 3547 passed.
+- Failures, errors and skipped tests: zero.
+- Overall coverage: 96.68 percent.
+- CLI coverage: 99.15 percent.
+- Storyboard loader coverage: 90.91 percent.
+- Ruff, Mypy and Git diff checks passed.
+- Six production and test source hashes verified.
+
+Acceptance evidence:
+output/phase-g/t029-acceptance.json
+
+Next task: T030 Implement CLI error handling,
+output protection and entry point.
