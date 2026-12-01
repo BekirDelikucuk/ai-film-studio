@@ -43,10 +43,17 @@ def _sha256(value: str) -> str:
 def _utc_timestamp(value: datetime) -> datetime:
     """Require timezone-aware timestamps normalized to UTC."""
 
-    if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("Timestamp must be timezone-aware.")
+    if not isinstance(value, datetime):
+        raise ValueError("Expected a datetime instance.")
 
-    return value.astimezone(UTC)
+    try:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Timestamp must be timezone-aware.")
+
+        return value.astimezone(UTC)
+
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("Invalid timezone-aware timestamp.") from exc
 
 
 def _parse_timestamp(value: object) -> datetime:
@@ -60,7 +67,7 @@ def _parse_timestamp(value: object) -> datetime:
             r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
             r"T[0-9]{2}:[0-9]{2}:[0-9]{2}"
             r"(?:\.[0-9]{1,6})?"
-            r"(?:Z|[+-][0-9]{2}:[0-9]{2})"
+            r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
         )
 
         if re.fullmatch(pattern, value) is None:

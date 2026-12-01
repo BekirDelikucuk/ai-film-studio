@@ -56,7 +56,7 @@
 - [x] T023: Implement RenderJob and RenderArtifact models.
 - [x] T024: Implement deterministic SHA-256 cache keys.
 - [x] T025: Implement cached artifact storage and validation.
-- [ ] T026: Implement atomic JSON job manifests and recovery state.
+- [x] T026: Implement atomic JSON job manifests and recovery state.
 - [ ] T027: Implement render orchestration, progress reporting, failure handling and cache reuse.
 
 ## Phase G - CLI Integration
@@ -1696,3 +1696,50 @@ The trusted sequential filesystem scope and documented
 cache limitations remain applicable.
 
 Next task: T026 Atomic JSON Job Manifests and Recovery State.
+
+## T026 Completion Evidence
+
+Status: Completed and verified.
+
+Implemented strict atomic JSON job persistence,
+authorized lifecycle updates, safe filesystem access
+and current-identity recovery reconciliation.
+
+- Atomic JSON capability: 15/15.
+- Timestamp security: 40/40.
+- Persistent domain regression: 501/501.
+- Codec and policy smoke: 32/32.
+- Repository smoke: 29/29.
+- Combined manifest unit tests: 183/183.
+- Recovery reconciliation smoke: 28/28.
+- Recovery unit tests: 86/86.
+- Combined T026 unit tests: 309/309.
+- Real recovery integration: 4/4.
+- New permanent tests: 313/313.
+- Full project regression: 2991 passed.
+- Regression runtime: 294.56 seconds.
+- Project coverage: 97%.
+- Recovery domain and application coverage: 100%.
+- Ruff: passed, 120 files formatted.
+- Mypy: passed, 39 source files.
+- Git diff check: passed.
+
+The 60-second production recovery benchmark verified:
+
+- Three reusable and three pending shots.
+- One unrecorded cached artifact recovered.
+- One corrupted cache entry quarantined.
+- Changed source content assigned a new cache identity.
+- Recovery reconciliation: 2.162 seconds.
+- Pending shot restoration: 22.045 seconds.
+- Final revalidation: 4.233 seconds.
+- Six final reusable artifacts, 1440 frames.
+- Historical manifest preserved byte-for-byte.
+
+The benchmark used controlled interrupted disk state,
+not a forced operating system shutdown.
+
+Automatic render orchestration remains T027 scope.
+
+Next task: T027 Render Orchestration, Progress Reporting,
+Failure Handling and Cache Reuse.

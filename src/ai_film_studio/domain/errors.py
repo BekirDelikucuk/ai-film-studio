@@ -47,3 +47,15 @@ class ProcessTimeoutError(ProcessExecutionError):
 
 class ProcessCancelledError(ProcessExecutionError):
     """Raised when a local process is cancelled."""
+
+
+class ManifestError(FilmStudioError):
+    """Raised when persistent job manifest operations fail."""
+
+
+class ManifestConflictError(ManifestError):
+    """Raised when a manifest publication conflicts with existing state."""
+
+
+class RecoveryError(FilmStudioError):
+    """Raised when render recovery reconciliation is inconsistent."""

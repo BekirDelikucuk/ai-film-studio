@@ -771,3 +771,243 @@ Implementation limitations:
   by a transactional rollback guarantee.
 
 T025 accepted. T026 and T027 remain pending.
+
+## Phase F: T026 Job Manifest and Recovery Contract
+
+Status: Implemented and verified.
+
+### Persistent representation
+
+Use the existing RenderJob and RenderArtifact models.
+
+- Preserve schema version 1.0.
+- Preserve immutable domain models.
+- Preserve normal lifecycle transition rules.
+- Preserve canonical decimal duration serialization.
+- Normalize timestamps to UTC.
+- Reject invalid timezone offsets and timestamp overflow.
+
+### Physical storage
+
+The application supplies an authorized local job root.
+
+Default proposed layout:
+
+- .cache/jobs/<job-id>/manifest.json
+
+Job identifiers used as directory names must satisfy
+a restricted safe filename policy.
+
+Manifest paths must be derived from validated identifiers,
+not arbitrary paths supplied by manifest documents.
+
+### Repository operations
+
+- Create a new manifest without replacing an existing job.
+- Load an existing manifest using its job identifier.
+- Update an existing manifest atomically.
+- Return a missing result for an absent manifest.
+- Reject malformed and inconsistent manifests.
+
+Existing job identity, creation timestamp, storyboard
+identity and output destination must remain immutable.
+
+Reject stale updates and unauthorized lifecycle changes.
+Use expected previous state checks for sequential updates.
+
+### Strict JSON ingestion
+
+- UTF-8 JSON only.
+- Maximum manifest size: 4 MiB.
+- Reject duplicate object keys.
+- Reject nonstandard numeric constants.
+- Validate nested models and required fields.
+- Reject unsupported schema versions.
+- Reject manifest job ID mismatches.
+- Never interpret recorded artifact paths as authorized paths.
+
+### Atomic publication
+
+- Prepare a private same-directory temporary file.
+- Serialize a validated immutable job snapshot.
+- Flush and fsync staged data.
+- Read back and validate the staged manifest.
+- Use no-replace publication for initial creation.
+- Use os.replace for authorized updates.
+- Check cancellation before the publication commit point.
+- Do not report cancellation after successful publication.
+- Preserve the previous valid manifest on pre-commit failure.
+- Clean only temporary files owned by the current operation.
+
+### Recovery reconciliation
+
+Recovery is separate from normal job status transitions.
+
+The recovery operation receives the current validated
+storyboard and expected current cache identities.
+
+- Reconcile artifacts in current storyboard order.
+- Revalidate candidate artifacts through ArtifactCache.
+- Do not trust manifest status or file paths alone.
+- Reject stale cache identities.
+- Treat missing or definitively corrupted entries as pending.
+- Preserve valid reusable artifacts.
+- Report reusable and pending shot identifiers.
+- Propagate cancellation and operational failures.
+- Do not modify the original manifest during reconciliation.
+
+Recovery creates a validated recovery result, not an
+unauthorized transition out of a terminal job state.
+
+T027 owns creation and execution of a new recovery attempt,
+progress reporting and automatic render continuation.
+
+### Filesystem safety
+
+- Reject traversal and unsafe filename components.
+- Reject symbolic links and detectable reparse points.
+- Require local absolute authorized roots.
+- Never follow manifest-controlled artifact paths.
+- Never delete corrupted manifests automatically.
+
+### Scope and limitations
+
+The MVP assumes a trusted local filesystem and a
+sequential single-writer workflow.
+
+Expected-state checks are not cross-process locking.
+
+Atomic publication does not guarantee full durability
+against all hardware failures or power-loss scenarios.
+
+Final output validation and automatic render continuation
+remain orchestration responsibilities.
+
+### Capability evidence
+
+- Atomic JSON publication: passed.
+- Atomic replacement: passed.
+- Previous manifest preservation: passed.
+- Incomplete staged JSON rejection: passed.
+- Failed replacement protection: passed.
+- Manifest capability smoke: 15/15 passed.
+
+### T026 Implementation Confirmation
+
+Implemented components:
+
+- Hardened persistent domain timestamp validation.
+- ManifestError and ManifestConflictError.
+- RecoveryError.
+- JobManifestRepository application protocol.
+- Strict bounded UTF-8 manifest codec.
+- Safe canonical persistent job identifiers.
+- Domain manifest lifecycle update policy.
+- LocalJobManifestRepository.
+- Immutable RecoveryState domain model.
+- RecoveryReconciler application service.
+
+Verified behaviors:
+
+- Initial manifest no-replace publication.
+- Atomic authorized manifest replacement.
+- Staged JSON read-back validation.
+- File flush and fsync before publication.
+- Stale snapshot update rejection.
+- Immutable job identity and history.
+- Single-operation lifecycle updates.
+- Terminal state preservation.
+- Corrupt manifest preservation.
+- Safe local filesystem path handling.
+- Symbolic link and Windows junction rejection.
+- Cancellation before publication.
+- Successful publication preserved after commit point.
+- Recovery using current content identities.
+- Recovery of cached but unrecorded artifacts.
+- Recovery after interrupted and cancelled jobs.
+- Changed source cache identity invalidation.
+- Definite cache corruption quarantine.
+- Storyboard order preservation.
+- Historical manifest preservation.
+
+Acceptance evidence:
+
+- Atomic JSON capability smoke: 15/15 passed.
+- Timestamp security tests: 40/40 passed.
+- Persistent domain regression: 501/501 passed.
+- Codec and policy smoke: 32/32 passed.
+- Repository smoke: 29/29 passed.
+- Manifest codec tests: 95/95 passed.
+- Manifest policy tests: 27/27 passed.
+- Manifest repository tests: 29/29 passed.
+- Repository security tests: 32/32 passed.
+- Combined manifest tests: 183/183 passed.
+- Recovery reconciliation smoke: 28/28 passed.
+- RecoveryState unit tests: 35/35 passed.
+- RecoveryReconciler unit tests: 51/51 passed.
+- Combined T026 unit tests: 309/309 passed.
+- Real recovery integration tests: 4/4 passed.
+- New permanent tests: 313/313 passed.
+- Full project regression: 2991/2991 passed.
+- Full regression runtime: 294.56 seconds.
+- Overall branch-aware coverage: 97%.
+- RecoveryState coverage: 100%.
+- RecoveryReconciler coverage: 100%.
+- Manifest policy coverage: 100%.
+- Manifest codec coverage: 97%.
+- Manifest repository coverage: 94%.
+- RenderJob coverage: 99%.
+- Ruff lint and formatting: passed, 120 files.
+- Mypy strict checks: passed, 39 source files.
+- Git diff validation: passed.
+
+Production recovery benchmark:
+
+- Six ten-second shots.
+- 1920x1080, 24 FPS, 1440 total frames.
+- Total media duration: 60 seconds.
+- Initially rendered shots: 5.
+- Initially recorded manifest shots: 4.
+- Reusable shots: 001, 004 and 006.
+- Pending shots: 002, 003 and 005.
+- Unrecorded cached shot recovered: 004.
+- Reusable frames: 720.
+- Reusable media duration: 30 seconds.
+- Scenario-specific reuse ratio: 50%.
+- Initial scenario preparation: 31.208 seconds.
+- Recovery reconciliation: 2.162 seconds.
+- Pending shot restoration: 22.045 seconds.
+- Final revalidation: 4.233 seconds.
+- Quarantined corrupt entries: 1.
+- Final reusable artifacts: 6/6.
+- Final reusable frames: 1440.
+- Historical manifest preserved byte-for-byte.
+- Temporary workspace cleanup verified.
+
+Benchmark report:
+
+output/phase-f/t026-recovery-benchmark-d196da2b/benchmark-report.json
+
+Implementation limitations:
+
+- Trusted local sequential single-writer workflow.
+- No cross-process synchronization or locking.
+- Expected-state checks are not concurrent compare-and-swap.
+- Atomic publication is not guaranteed power-loss durability.
+- Initial manifest publication requires hard-link support.
+- Post-commit cleanup failures may leave temporary files.
+- Recovery trusts application-supplied current cache identities.
+- Manifest artifact paths are historical metadata, not authorization.
+- Ambiguous media validation failures propagate.
+- Recovery may quarantine definitively corrupted cache entries.
+- Previous job manifests remain unchanged during reconciliation.
+- Interrupted disk state was constructed in a controlled test.
+- No forced operating system shutdown was performed.
+- Pending shot restoration was driven by the benchmark harness.
+- Automatic orchestration and final MP4 production are not included.
+
+Recovery evaluates every current storyboard shot,
+including valid cached artifacts not recorded in the
+previous job manifest.
+
+T026 accepted. T027 remains pending.

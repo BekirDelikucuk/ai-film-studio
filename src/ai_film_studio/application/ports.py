@@ -8,7 +8,7 @@ from typing import Protocol
 from ai_film_studio.domain.composition import CompositionClip
 from ai_film_studio.domain.media import MediaMetadata
 from ai_film_studio.domain.models import OutputProfile, Shot
-from ai_film_studio.domain.render_job import RenderArtifact
+from ai_film_studio.domain.render_job import RenderArtifact, RenderJob
 
 
 class PathResolver(Protocol):
@@ -321,5 +321,41 @@ class ArtifactCache(Protocol):
 
         The source path must be authorized by the caller.
         Existing valid cache entries must be preserved.
+        """
+        ...
+
+
+class JobManifestRepository(Protocol):
+    """Persist immutable render job snapshots."""
+
+    def create(
+        self,
+        job: RenderJob,
+        *,
+        cancel_event: Event | None = None,
+    ) -> None:
+        """Create a pending job without replacing existing state."""
+        ...
+
+    def load(
+        self,
+        job_id: str,
+        *,
+        cancel_event: Event | None = None,
+    ) -> RenderJob | None:
+        """Load validated state or return None for an absent job."""
+        ...
+
+    def update(
+        self,
+        previous_job: RenderJob,
+        updated_job: RenderJob,
+        *,
+        cancel_event: Event | None = None,
+    ) -> None:
+        """Publish one authorized state change.
+
+        The current stored job must equal previous_job.
+        Stale updates and invalid lifecycle changes are rejected.
         """
         ...
