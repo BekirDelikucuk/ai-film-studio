@@ -2543,3 +2543,201 @@ No production source changes or additional
 permanent tests were required for T033.
 
 Full project regression remains scheduled for T035.
+
+## Phase H: T034 Offline and Protection Contract
+
+Status: Implemented and verified.
+
+### Invalid Input Acceptance
+
+Use the production CLI and isolated local fixtures.
+
+Reject:
+
+- Malformed JSON.
+- Duplicate shot identifiers.
+- Non-integer frame counts.
+- Unsupported camera motion.
+- Missing image sources.
+- Invalid image contents.
+- Missing audio sources.
+- Audio exceeding shot duration.
+- Asset path traversal.
+- Remote asset URLs.
+- Output path traversal.
+
+Invalid input must produce exit code 2.
+
+Invalid input must not publish a final film.
+The original valid fixtures must remain preserved.
+
+### Output Protection Acceptance
+
+- Use an isolated project and a valid existing MP4.
+- Reject unauthorized replacement with exit code 4.
+- Preserve the existing output SHA-256 hash.
+- Preserve the existing output file size.
+- Do not create a render job for protected output.
+- Allow replacement only with explicit overwrite.
+- Verify the authorized replacement media.
+- Preserve the original T032 pilot project.
+
+### Offline Acceptance
+
+- Use an independent project with no render cache.
+- Ensure required local dependencies are available.
+- Disconnect external network connectivity manually.
+- Record network adapter and route observations.
+- Execute production CLI validation successfully.
+- Execute production CLI cold rendering successfully.
+- Verify the resulting MP4 and completed job.
+- Reconnect networking after execution.
+- Preserve the offline execution transcript.
+
+### Offline Media Profile
+
+- Six shots.
+- Exactly 1440 video frames.
+- Exactly 60 seconds.
+- H.264 at 1920x1080 and 24 FPS.
+- AAC stereo at 48000 Hz.
+- 2880000 audio presentation samples per channel.
+- Full decoding must succeed.
+- Zero cache hits and six newly rendered shots.
+
+### Scope and Limitations
+
+Offline execution means successful rendering without
+external network connectivity in the tested environment.
+
+This does not establish an operating-system network
+sandbox or prohibit every possible future network action.
+
+No changes to firewall policies, system services or
+network adapter configurations are automated.
+
+Full project regression remains scheduled for T035.
+
+### T034 Implementation and Verification Evidence
+
+Baseline Git checkpoint: f60be79.
+
+#### Invalid Input Acceptance
+
+- Eleven invalid input scenarios rejected.
+- All invalid operations returned exit code 2.
+- Valid input revalidation passed.
+- No unauthorized output was published.
+- No escaped output was created.
+- No render job was created by invalid operations.
+- Original valid fixtures preserved.
+
+#### Output Protection Acceptance
+
+- Unauthorized overwrite rejected with exit code 4.
+- Existing output hash, size and modification time preserved.
+- All existing files preserved.
+- No render job created for protected output.
+- Authorized overwrite returned exit code zero.
+- Explicit overwrite replaced the isolated MP4.
+- Output SHA-256 changed as expected.
+- Five cached shots reused.
+- One changed shot rendered.
+- Replacement metadata and full decoding passed.
+- Original T032 pilot preserved.
+
+#### Real Offline Execution
+
+- Operator disconnected external connectivity.
+- Wi-Fi and Ethernet were disconnected.
+- Zero connected physical network adapters before execution.
+- Zero connected physical network adapters after execution.
+- Zero active default routes before execution.
+- Zero active default routes after execution.
+- Production validation exit code zero.
+- Production cold render exit code zero.
+- Production media inspection exit code zero.
+- Empty-cache precondition verified.
+- Operator reported six rendered shots and zero cache hits.
+- Completed persistent job manifest verified.
+- Six persistent cache artifacts fully decoded.
+- Transient workspace removed.
+- Eleven source fixtures preserved.
+
+#### Offline Final Media
+
+- Duration: exactly 60 seconds.
+- Video: 1920x1080 H.264 at 24 FPS.
+- Pixel format: yuv420p.
+- Video frames: exactly 1440.
+- Audio: AAC stereo at 48000 Hz.
+- Audio presentation samples per channel: 2880000.
+- Independent full decoding passed.
+- Output file size: 4755417 bytes.
+- Offline MP4 byte-identical to original pilot.
+
+#### Measured Benchmark
+
+- Original cold render: 110.783 seconds.
+- Offline cold render: 113.997 seconds.
+- Authorized overwrite: 93.140 seconds.
+- Offline difference: 3.214 seconds.
+- No causal network-performance claim is made.
+
+#### PowerShell Execution Note
+
+The initial script launch was blocked by execution
+policy. The successful run used a separate PowerShell
+process with a process-scoped execution policy.
+
+No permanent execution policy changes were required.
+
+#### Transcript Evidence Limitation
+
+The original PowerShell transcript was preserved.
+
+PowerShell Start-Transcript did not capture the native
+Python CLI stdout in this execution.
+
+The transcript retained wrapper progress markers,
+successful exit codes and network observations.
+
+Native shot statistics were supplied by the operator.
+The empty-cache precondition and six completed cache
+artifacts provide supporting persistent evidence.
+
+The absence of native stdout is not treated as proof
+of zero cache hits.
+
+No missing stdout lines were fabricated or inserted
+into the original transcript.
+
+Functional offline acceptance is supported by actual
+exit codes, before-and-after network observations,
+operator-reported console output, persistent job state
+and independent media verification.
+
+The original transcript remains a partial record,
+not a complete native process output archive.
+
+#### Acceptance Evidence
+
+- output/phase-h/t034-invalid-acceptance.json
+- output/phase-h/t034-output-protection.json
+- output/phase-h/t034-authorized-overwrite.json
+- output/phase-h/t034-offline-acceptance.json
+- output/phase-h/t034-acceptance.json
+
+All 16 referenced final acceptance hashes verified.
+
+#### Limitations
+
+- Network observations were taken before and after execution.
+- Continuous packet capture was not performed.
+- This acceptance does not establish an OS network sandbox.
+- Independent media decoding occurred after offline execution.
+- Native CLI stdout was not captured in the transcript.
+- Invalid output paths may initialize empty cache directories.
+- AI generation, TTS and upscale are outside this renderer test.
+- No production source changes or additional permanent tests.
+- Full project regression remains scheduled for T035.

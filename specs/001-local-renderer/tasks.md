@@ -70,7 +70,7 @@
 - [x] T031: Generate deterministic local image and audio test fixtures.
 - [x] T032: Render and validate the 60-second pilot storyboard.
 - [x] T033: Verify cache reuse, cache corruption recovery and interrupted job recovery.
-- [ ] T034: Verify invalid input rejection, output protection and offline execution.
+- [x] T034: Verify invalid input rejection, output protection and offline execution.
 - [ ] T035: Execute complete quality checks, document benchmark results and complete feature acceptance.
 
 ## Requirement Traceability
@@ -1983,3 +1983,45 @@ output/phase-h/t033-final-acceptance.json
 
 Next task: T034 Invalid input rejection,
 output protection and offline execution.
+
+## T034 Completion Evidence
+
+Status: Implemented and verified.
+
+- Invalid input rejection: eleven of eleven passed.
+- Expected invalid input exit code 2 verified.
+- Unauthorized overwrite exit code 4 verified.
+- Existing output hash, size and modification time preserved.
+- Explicit authorized overwrite verified.
+- Replacement media fully decoded.
+- Real disconnected offline validation passed.
+- Real disconnected offline cold rendering passed.
+- All three offline CLI exit codes were zero.
+- Zero connected physical adapters before and after execution.
+- Zero active default routes before and after execution.
+- Empty-cache precondition verified.
+- Operator reported six rendered shots and zero cache hits.
+- Exactly 1440 video frames.
+- Exactly 2880000 audio presentation samples per channel.
+- Offline final MP4 byte-identical to original pilot.
+- Offline cold render time: 113.997 seconds.
+- Persistent job and six cache artifacts verified.
+- Independent full media decoding passed.
+- Original pilot and previous acceptance evidence preserved.
+- All 16 final evidence hashes verified.
+
+Evidence limitation:
+
+The original transcript lacks native Python CLI stdout.
+Wrapper success markers and actual process exit codes
+were preserved. Shot statistics are operator-reported.
+
+This limitation is documented in the final acceptance
+report and does not invalidate functional offline
+acceptance.
+
+Final acceptance evidence:
+output/phase-h/t034-acceptance.json
+
+Next task: T035 Complete quality checks,
+benchmark documentation and final feature acceptance.
