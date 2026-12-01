@@ -57,7 +57,7 @@
 - [x] T024: Implement deterministic SHA-256 cache keys.
 - [x] T025: Implement cached artifact storage and validation.
 - [x] T026: Implement atomic JSON job manifests and recovery state.
-- [ ] T027: Implement render orchestration, progress reporting, failure handling and cache reuse.
+- [x] T027: Implement render orchestration, progress reporting, failure handling and cache reuse.
 
 ## Phase G - CLI Integration
 
@@ -1743,3 +1743,41 @@ Automatic render orchestration remains T027 scope.
 
 Next task: T027 Render Orchestration, Progress Reporting,
 Failure Handling and Cache Reuse.
+
+## T027 Completion Evidence
+
+Status: Implemented and verified.
+
+- Sequential local RenderService implemented.
+- Immutable request, result and progress models implemented.
+- Stable source snapshots and content identities verified.
+- Job-owned artifact registration implemented.
+- Persistent failure, cancellation and recovery verified.
+- Shared cache reuse and no-cache isolation verified.
+- Protected atomic MP4 publication verified.
+- 266 new permanent tests passed.
+- Full regression: 3257 passed in 410.73 seconds.
+- Overall coverage: 97 percent.
+- Ruff and Mypy passed.
+
+60-second production benchmark:
+
+| Mode | Wall seconds | Cache hits | Rendered shots |
+|---|---:|---:|---:|
+| Cold cache | 95.523 | 0 | 6 |
+| Warm cache | 56.322 | 6 | 0 |
+| Changed asset | 62.372 | 5 | 1 |
+| No-cache | 89.510 | 0 | 6 |
+
+All four films contain exactly 1440 frames.
+All four audio and video durations equal 60 seconds.
+All final output hashes verified.
+All persistent manifests verified.
+
+Benchmark report:
+output/phase-f/t027-orchestration-benchmark-aa35ba47/benchmark-report.json
+
+Human playback review is not claimed by this evidence.
+
+Next task: T028 Application Configuration and
+Dependency Construction.

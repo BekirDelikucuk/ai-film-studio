@@ -59,3 +59,25 @@ class ManifestConflictError(ManifestError):
 
 class RecoveryError(FilmStudioError):
     """Raised when render recovery reconciliation is inconsistent."""
+
+
+class OutputCommittedError(RenderError):
+    """Report committed media with incomplete manifest persistence."""
+
+    def __init__(
+        self,
+        *,
+        job_id: str,
+        output_path: str,
+        persistence_error: Exception,
+    ) -> None:
+        self.job_id = job_id
+        self.output_path = output_path
+        self.persistence_error = persistence_error
+
+        super().__init__(
+            f"Verified output was published at '{output_path}', "
+            f"but completion of job '{job_id}' could not be persisted: "
+            f"{persistence_error}. "
+            "Do not overwrite or delete the committed output automatically."
+        )

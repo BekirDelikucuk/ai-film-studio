@@ -1,5 +1,6 @@
 """Compose and safely publish verified final audiovisual media."""
 
+import logging
 import os
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,6 +20,8 @@ from ai_film_studio.infrastructure.atomic_output_publisher import (
     AtomicOutputPublisher,
 )
 from ai_film_studio.infrastructure.process_runner import ProcessRunner
+
+_LOGGER = logging.getLogger(__name__)
 
 COPY_CHUNK_BYTES = 1024 * 1024
 SAMPLES_PER_FRAME = 2000
@@ -110,6 +113,8 @@ class FFmpegFinalMediaComposer:
         self._reject_alias(video, target)
         self._reject_alias(audio, target)
 
+        published: Path | None = None
+
         try:
             with TemporaryDirectory(
                 prefix=".final-compose-",
@@ -199,7 +204,17 @@ class FFmpegFinalMediaComposer:
                 )
 
         except OSError as exc:
-            raise RenderError(f"Final media filesystem failure: {exc}") from exc
+            if published is None:
+                raise RenderError(f"Final media filesystem failure: {exc}") from exc
+
+            _LOGGER.warning(
+                "Final output committed at %s, but workspace cleanup failed: %s",
+                published,
+                exc,
+            )
+
+        if published is None:
+            raise RenderError("Final media composition did not publish an output.")
 
         return published
 

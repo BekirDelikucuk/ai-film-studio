@@ -1011,3 +1011,260 @@ including valid cached artifacts not recorded in the
 previous job manifest.
 
 T026 accepted. T027 remains pending.
+
+## Phase F: T027 Render Orchestration Contract
+
+Status: Implemented and verified.
+
+### Application service
+
+Implement application/render_service.py.
+
+Use dependency injection and existing application ports.
+
+The application service must not import concrete
+infrastructure adapters or invoke external network services.
+
+Process all shots sequentially in storyboard order.
+
+### Render request
+
+Accept:
+
+- Validated domain storyboard.
+- Authorized relative output destination.
+- OutputProfile.
+- Explicit overwrite authorization, default false.
+- Explicit cache enablement, default true.
+- Optional previous job identifier.
+- Optional cooperative cancellation event.
+- Optional typed progress observer.
+
+Create a unique job identifier for each render attempt.
+
+Preserve historical job manifests without reopening
+terminal lifecycle states.
+
+### Preflight
+
+- Validate the complete storyboard and all assets.
+- Resolve the authorized output destination.
+- Reject unauthorized output replacement.
+- Validate total frame and audio sample budgets.
+- Inspect required local tool identities.
+- Calculate current content-based shot cache identities.
+
+No shot rendering may begin before preflight succeeds.
+
+### Cache and source consistency
+
+When shared caching is enabled:
+
+- Reconcile current storyboard identities with the cache.
+- Reuse only verified current artifacts.
+- Render cache misses sequentially.
+- Verify newly rendered artifacts before storage.
+- Preserve completed artifacts on interruption.
+- Check source identities before and after rendering.
+- Reject changed sources before cache publication.
+
+Use private stable asset snapshots where necessary
+to prevent inconsistent render and cache identities.
+
+When shared caching is disabled:
+
+- Do not read or write the shared artifact cache.
+- Render every shot.
+- Preserve verified artifacts in a job-owned directory.
+- Record job-owned artifacts in the persistent manifest.
+
+### Persistent job lifecycle
+
+Use the existing RenderJob transition rules.
+
+Persist pending, validating, rendering, composing,
+verifying and completed states as applicable.
+
+Record each verified artifact using one atomic
+manifest update before reporting it as completed.
+
+Cancellation and failures must retain previously
+committed artifact records.
+
+Use a fresh cancellation-independent persistence
+operation when recording terminal failure states.
+
+Preserve the original operational error if a secondary
+manifest update also fails.
+
+### Progress reporting
+
+Use immutable typed progress events.
+
+Report:
+
+- Current job identifier and lifecycle phase.
+- Total and completed shots.
+- Total and completed frames.
+- Current shot identifier when applicable.
+- Cache reuse and newly rendered shot counts.
+- Actionable failure information.
+
+Progress must reflect verified and persisted work.
+
+Progress observer failures must not invalidate
+successfully committed media or manifest state.
+
+### Composition and final publication
+
+Build CompositionClip descriptors in storyboard order.
+
+Compose video and audio tracks sequentially.
+
+Persist verifying state before final media verification
+and publication.
+
+Delegate final media verification and protected atomic
+publication to the existing final media composer.
+
+Successful MP4 publication is an irreversible commit point.
+
+A cleanup error after that commit must not be reported
+as an unsuccessful media publication.
+
+Cancellation after successful publication must not
+invalidate the committed output.
+
+If final manifest completion fails after publication,
+report the committed output and the persistence failure
+as distinct facts.
+
+Never delete a verified committed output to simulate
+a rollback of the manifest transaction.
+
+### Failure and recovery
+
+- Preserve typed operational exceptions.
+- Do not retry indefinitely.
+- Reuse definite valid cache hits.
+- Regenerate definite missing or corrupted cache entries.
+- Preserve ambiguous operational validation errors.
+- Retain completed artifacts for future attempts.
+- Do not trust historical artifact paths as authorization.
+
+### Workspace ownership
+
+Use authorized job-owned directories.
+
+Use generated safe filenames for intermediate media.
+
+Do not derive physical filenames directly from arbitrary
+storyboard or shot identifiers.
+
+Clean only temporary files owned by the current operation.
+
+Retain committed job manifests and verified artifacts.
+
+### Scope
+
+Trusted local sequential single-writer operation.
+
+No cross-process transaction or locking guarantee.
+
+No full power-loss durability guarantee.
+
+Final media publication and manifest persistence are
+separate filesystem transactions.
+
+CLI dependency construction and presentation belong
+to T028 through T030.
+
+### T027 Implementation and Verification Evidence
+
+Baseline Git checkpoint: f7371d8.
+
+Implemented production components:
+
+- domain/render_request.py
+- domain/progress.py
+- application/render_dependencies.py
+- application/render_service.py
+- infrastructure/render_identity.py
+- infrastructure/render_workspace.py
+- infrastructure/job_artifact_registrar.py
+
+Additional hardening:
+
+- OutputCommittedError distinguishes committed output
+  from incomplete manifest persistence.
+- Final media publication survives post-commit
+  workspace cleanup failures.
+
+Verified orchestration behavior:
+
+- Complete storyboard validation before shot rendering.
+- Protected output preflight.
+- Sequential shot processing.
+- Stable private source snapshots.
+- Deterministic content and local tool identities.
+- Verified cache reuse and selective regeneration.
+- Persistent job-owned artifacts in no-cache mode.
+- Atomic manifest updates after completed shots.
+- Typed progress reporting.
+- Cooperative cancellation and recovery.
+- Ordered video and audio composition.
+- Verified atomic final MP4 publication.
+- Historical manifest preservation.
+
+Permanent tests added: 266.
+
+- Unit tests: 262 passed.
+- Real FFmpeg integration tests: 4 passed.
+- Full project regression: 3257 passed in 410.73 seconds.
+- Project coverage: 97 percent.
+- RenderService coverage: 93 percent.
+- JobArtifactRegistrar coverage: 96 percent.
+- RenderIdentity coverage: 100 percent.
+- RenderWorkspace coverage: 91 percent.
+- Ruff formatting: 136 files passed.
+- Mypy: 46 source files passed.
+- Git diff check passed.
+
+Production benchmark:
+
+- Report: output/phase-f/t027-orchestration-benchmark-aa35ba47/benchmark-report.json
+- Six shots, 240 frames each.
+- Total: 1440 frames and 60 seconds.
+- Output: 1920x1080, 24 FPS, H.264, AAC stereo at 48 kHz.
+- Cold cache: 95.523 seconds, zero hits, six renders.
+- Warm cache: 56.322 seconds, six hits, zero renders.
+- Changed asset: 62.372 seconds, five hits, one render.
+- No-cache: 89.510 seconds, zero hits, six renders.
+- Cold-to-warm speedup: 1.696x.
+- Warm time reduction: 41.038 percent.
+- Changed asset time reduction: 34.705 percent.
+- Only shot-003 regenerated after source modification.
+- Exact audio and video durations verified.
+- All four final output hashes verified.
+- Existing output protection verified.
+- All manifests verified.
+- Historical manifest preserved.
+- All transient workspaces removed.
+
+Known limitations:
+
+- Synthetic benchmark assets do not establish cinematic quality.
+- Human playback review was requested but is not recorded
+  as completed by this automated acceptance evidence.
+- AI image generation, TTS and upscaling are excluded
+  from these benchmark timings.
+- The service assumes trusted sequential local execution.
+- Cache and manifest persistence are separate transactions.
+- Final media publication cannot be atomically combined
+  with manifest completion.
+- No cross-process locking or power-loss durability guarantee.
+- Ambiguous cache media validation errors propagate.
+- Job-owned intermediates can increase disk usage.
+- No-cache mode retains artifacts without shared cache reuse.
+- Complete CLI configuration and presentation remain
+  within T028 through T030.
