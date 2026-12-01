@@ -2331,3 +2331,215 @@ Known limitations:
   deleted source composition intermediates.
 - Warm-cache and recovery acceptance remains in T033.
 - Full project regression remains scheduled for T035.
+
+## Phase H: T033 Cache and Recovery Contract
+
+Status: Implemented and verified.
+
+### Baseline
+
+Use the verified T032 60-second technical pilot.
+Reference cold render duration: 110.783 seconds.
+
+Preserve the original pilot film, source fixtures,
+completed job manifest and acceptance evidence.
+
+### Warm Cache Acceptance
+
+- Reuse all six verified cached artifacts.
+- Render zero new shots.
+- Produce a separately named verified MP4.
+- Record end-to-end execution time.
+- Compare cold and warm render performance.
+- Verify final video and audio timelines.
+
+### Selective Invalidation
+
+- Use an isolated project with copied cache entries.
+- Modify exactly one source image.
+- Reuse five unaffected cached artifacts.
+- Render exactly one changed shot.
+- Verify that the changed shot receives a new cache key.
+- Preserve the original pilot project.
+
+### Cache Corruption Recovery
+
+- Use an isolated project with copied cache entries.
+- Corrupt exactly one cached media artifact.
+- Detect the artifact integrity mismatch.
+- Quarantine the corrupted entry.
+- Regenerate exactly one shot.
+- Reuse the remaining five valid entries.
+- Verify the regenerated artifact and final output.
+
+### Interrupted Job Recovery
+
+- Use a separate initially uncached project.
+- Interrupt rendering after at least one completed shot.
+- Record actual exit code and cancelled job state.
+- Preserve completed verified cached artifacts.
+- Prevent publication of an incomplete final film.
+- Retry through the supported production interface.
+- Reuse all eligible completed artifacts.
+- Render only remaining shots.
+- Preserve the historical cancelled manifest.
+- Verify the recovered final film.
+
+### Final Acceptance
+
+- Verify 1440 video frames at 24 FPS.
+- Verify 1920x1080 H.264 video.
+- Verify AAC stereo at 48000 Hz.
+- Verify 2880000 audio presentation samples per channel.
+- Verify successful full media decoding.
+- Record execution times and cache statistics.
+- Preserve original pilot and evidence hashes.
+
+### Scope
+
+Cache reuse is content-based and validated before reuse.
+Recovery must not silently trust corrupt media.
+
+No cross-process locking or forced-termination guarantee
+is implied by this acceptance contract.
+
+Full project regression remains scheduled for T035.
+
+### T033 Functional Acceptance Evidence
+
+Baseline Git checkpoint: 81a41c9.
+
+All functional cache and recovery scenarios passed.
+
+#### Measured Benchmark
+
+| Scenario | Seconds | Cache hits | Rendered shots | Speedup | Time reduction |
+|---|---:|---:|---:|---:|---:|
+| cold | 110.783 | 0 | 6 | 1.000000 | 0.00% |
+| warm | 75.037 | 6 | 0 | 1.476378 | 32.27% |
+| changed | 76.949 | 5 | 1 | 1.439694 | 30.54% |
+| corrupt | 76.354 | 5 | 1 | 1.450913 | 31.08% |
+| recovery | 98.300 | 2 | 4 | 1.126989 | 11.27% |
+
+#### Warm Cache
+
+- Six of six cached artifacts reused.
+- Zero new shot renders.
+- Identical content keys across separate project roots.
+- Byte-identical final MP4.
+
+#### Selective Invalidation
+
+- Only shot-003 image source changed.
+- Five unaffected cache entries reused.
+- Exactly one shot regenerated.
+- Only the changed shot received a new cache key.
+- Old cache entry preserved.
+- Seven valid cache entries retained.
+
+#### Corruption Recovery
+
+- One byte changed without changing artifact size.
+- Only shot-004 required regeneration.
+- Five valid entries reused.
+- Corrupted entry quarantined.
+- Original cache keys preserved.
+- Six valid entries restored.
+- Recovered MP4 was byte-identical to the original.
+
+#### Interrupted State and Recovery
+
+- Real Windows Ctrl+C interruption.
+- Two completed shots and 480 frames preserved.
+- Two persistent cached artifacts fully decoded.
+- Cancelled job state persisted.
+- Incomplete final MP4 was not published.
+- Transient workspace removed.
+- Retry created a new render job.
+- Both completed cached artifacts reused.
+- Exactly four remaining shots rendered.
+- Historical cancelled manifest preserved.
+- Completed job manifest verified.
+- Recovered output was byte-identical to the original.
+
+All completed scenario films passed media inspection
+and full decoding with 1440 video frames and 2880000
+audio presentation samples per channel.
+
+Original T032 project and acceptance evidence preserved.
+
+#### Evidence Exception
+
+The actual T033 interrupted process exit code was
+not captured because PowerShell Ctrl+C interrupted
+the recording commands.
+
+No exit code has been inferred or fabricated.
+
+T030 independently verified actual cancellation exit
+code 130. That result does not establish the exit
+code of the T033 interrupted process.
+
+T033 functional recovery acceptance is complete.
+The original exit-code recording criterion remains
+an explicit evidence exception.
+
+#### Evidence
+
+output/phase-h/t033-acceptance.json
+
+Verified source report count:
+19.
+
+No permanent tests or production source changes
+were added during T033.
+
+#### Limitations
+
+- Recovery uses a new job and validated content cache.
+- No separate CLI resume command is available.
+- Forced termination and power loss were not tested.
+- Concurrent writers are outside the accepted scope.
+- Benchmark excludes AI image generation, TTS and upscale.
+- Recovery time excludes processing before interruption.
+
+### T033 Final Acceptance Resolution
+
+The previously documented exit-code evidence
+exception was resolved through a separate real
+Windows cancellation test.
+
+Supplementary cancellation acceptance:
+
+- Independent uncached pilot project.
+- Renderer launched in a separate Windows console.
+- Real operator Ctrl+C interruption.
+- Actual process return code: 130.
+- Cancelled job manifest persisted.
+- One completed shot and 240 frames preserved.
+- Completed artifact hash and size verified.
+- Full artifact decoding passed.
+- Incomplete final MP4 was not published.
+- Transient workspace removed.
+- Earlier T033 evidence preserved.
+
+The first T033 interruption exit code remains unknown.
+The supplementary result is independent evidence
+and is not attributed to the first process.
+
+All T033 functional acceptance scenarios passed.
+All acceptance criteria are now satisfied through
+the combined functional and supplementary tests.
+
+Final machine-readable evidence:
+
+- output/phase-h/t033-acceptance.json
+- output/phase-h/t033-supplementary-acceptance.json
+- output/phase-h/t033-final-acceptance.json
+
+All 24 referenced final evidence hashes verified.
+
+No production source changes or additional
+permanent tests were required for T033.
+
+Full project regression remains scheduled for T035.

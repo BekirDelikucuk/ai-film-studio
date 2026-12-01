@@ -69,7 +69,7 @@
 
 - [x] T031: Generate deterministic local image and audio test fixtures.
 - [x] T032: Render and validate the 60-second pilot storyboard.
-- [ ] T033: Verify cache reuse, cache corruption recovery and interrupted job recovery.
+- [x] T033: Verify cache reuse, cache corruption recovery and interrupted job recovery.
 - [ ] T034: Verify invalid input rejection, output protection and offline execution.
 - [ ] T035: Execute complete quality checks, document benchmark results and complete feature acceptance.
 
@@ -1943,3 +1943,43 @@ output/phase-h/t032-acceptance.json
 
 Next task: T033 Cache reuse, cache corruption
 recovery and interrupted job recovery.
+
+## T033 Completion Evidence
+
+Status: Implemented and verified.
+
+Measured 60-second pilot benchmark:
+
+| Scenario | Seconds | Cache hits | Rendered shots |
+|---|---:|---:|---:|
+| Cold | 110.783 | 0 | 6 |
+| Warm | 75.037 | 6 | 0 |
+| Selective invalidation | 76.949 | 5 | 1 |
+| Corruption recovery | 76.354 | 5 | 1 |
+| Interrupted recovery | 98.300 | 2 | 4 |
+
+Acceptance:
+
+- Content-based warm cache reuse verified.
+- Selective source invalidation verified.
+- Same-size one-byte corruption detected.
+- Corrupted cache entry quarantined.
+- Single corrupted artifact regenerated.
+- Real interrupted job persisted.
+- Two completed cached shots preserved and reused.
+- Four remaining shots rendered during recovery.
+- Historical cancelled manifest preserved.
+- Recovered MP4 byte-identical to original.
+- Supplementary real cancellation exit code 130 verified.
+- Original first interruption exit code remains unknown.
+- Incomplete output protection verified.
+- Workspace cleanup verified.
+- Original pilot and earlier acceptance evidence preserved.
+- All 24 final evidence hashes verified.
+- Ruff and Mypy checks passed.
+
+Final acceptance evidence:
+output/phase-h/t033-final-acceptance.json
+
+Next task: T034 Invalid input rejection,
+output protection and offline execution.
