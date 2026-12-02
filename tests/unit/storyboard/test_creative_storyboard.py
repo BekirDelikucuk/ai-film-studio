@@ -110,6 +110,45 @@ def test_reject_invalid_creative_content(change: dict[str, object]) -> None:
         models().CreativeStoryboard.model_validate(content(**change))
 
 
+@pytest.mark.parametrize(
+    ("location_id", "character_ids", "speech", "message"),
+    [
+        ("unknown", [], [], "references an unknown location"),
+        ("station", ["unknown"], [], "references an unknown character"),
+        (
+            "station",
+            [],
+            [
+                {
+                    "speech_id": "line",
+                    "kind": "dialogue",
+                    "speaker_id": "unknown",
+                    "source": "screen_voice",
+                    "text": "Attention.",
+                }
+            ],
+            "references an unknown speaker",
+        ),
+    ],
+)
+def test_creative_scenes_must_reference_storyboard_inventory(
+    location_id: str, character_ids: list[str], speech: list[object], message: str
+) -> None:
+    payload = content()
+    scene = {
+        "scene_id": "scene-1",
+        "location_id": location_id,
+        "beat_ids": ["signal"],
+        "character_ids": character_ids,
+        "action": "Light floods the hut.",
+        "emotional_state": "",
+        "speech": speech,
+    }
+    payload["scenes"] = [scene]
+    with pytest.raises(ValidationError, match=message):
+        models().CreativeStoryboard.model_validate(payload)
+
+
 def revision(**changes: object) -> dict[str, object]:
     return {
         "schema_version": "1.0",
@@ -132,6 +171,8 @@ def revision(**changes: object) -> dict[str, object]:
         {"approved": True},
         {"created_at": "2026-12-02T12:00:00"},
         {"content_reference": "creative/../other.json"},
+        {"provenance_references": ["entry.json", "entry.json"]},
+        {"parent_revision_id": "rev-" + "a" * 32},
     ],
 )
 def test_reject_invalid_revision(change: dict[str, object]) -> None:

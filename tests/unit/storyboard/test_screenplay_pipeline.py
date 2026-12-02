@@ -9,6 +9,7 @@ from ai_film_studio.storyboard.application.outline_pipeline import OutlineStages
 from ai_film_studio.storyboard.application.provider_ports import GenerationOptions
 from ai_film_studio.storyboard.application.scene_mapping import map_scene_allocation
 from ai_film_studio.storyboard.domain.episode_brief import EpisodeBrief
+from ai_film_studio.storyboard.domain.errors import CreativeValidationError
 from ai_film_studio.storyboard.domain.story_outline import StoryOutline
 
 
@@ -107,9 +108,63 @@ def test_screenplay_builds_ordered_scene_and_unique_speech_ids() -> None:
     assert len({shot.speech[0].speech_id for shot in result.plan.shots}) == 2
 
 
-def test_unschedulable_speech_is_rejected_before_group_acceptance() -> None:
-    from ai_film_studio.storyboard.domain.errors import CreativeValidationError
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ([], "must contain only scenes"),
+        ({"scenes": [], "title": "Override"}, "must contain only scenes"),
+        ({"scenes": {}}, "requested scene count"),
+        ({"scenes": []}, "requested scene count"),
+        ({"scenes": [None, None]}, "cannot change scene metadata"),
+        ({"scenes": [{"scene_id": "override"}] * 2}, "cannot change scene metadata"),
+    ],
+)
+def test_screenplay_rejects_invalid_group_shape(payload: object, message: str) -> None:
+    module = import_module("ai_film_studio.storyboard.application.screenplay_pipeline")
 
+    class InvalidStages(FakeStages):
+        async def generate(self, stage, transform, **kwargs):
+            return transform(payload)
+
+    with pytest.raises(CreativeValidationError, match=message):
+        asyncio.run(module.generate_screenplay_and_plan(outline_fixture(), InvalidStages()))
+
+
+@pytest.mark.parametrize(
+    ("speech", "message"),
+    [
+        ({}, "array of at most eight lines"),
+        ([None] * 9, "array of at most eight lines"),
+        ([None], "unexpected fields"),
+        ([{"text": "A signal."}], "unexpected fields"),
+        (True, "outside the character inventory"),
+        (0, "outside the character inventory"),
+        (None, "requires a character visible"),
+    ],
+)
+def test_screenplay_rejects_invalid_speech(speech: object, message: str) -> None:
+    module = import_module("ai_film_studio.storyboard.application.screenplay_pipeline")
+    lines = speech
+    if speech is None or isinstance(speech, int):
+        lines = [
+            {
+                "kind": "dialogue",
+                "speaker_index": speech,
+                "source": "live_character",
+                "text": "A signal.",
+            }
+        ]
+
+    class InvalidStages(FakeStages):
+        async def generate(self, stage, transform, **kwargs):
+            scene = {"action": "The light turns on.", "emotional_state": "", "speech": lines}
+            return transform({"scenes": [scene for _ in kwargs["partition_ids"]]})
+
+    with pytest.raises(CreativeValidationError, match=message):
+        asyncio.run(module.generate_screenplay_and_plan(outline_fixture(), InvalidStages()))
+
+
+def test_unschedulable_speech_is_rejected_before_group_acceptance() -> None:
     module = import_module("ai_film_studio.storyboard.application.screenplay_pipeline")
 
     class CorrectedStages(FakeStages):

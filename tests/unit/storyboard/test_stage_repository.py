@@ -1,5 +1,6 @@
 """Verify scoped immutable stage and attempt evidence."""
 
+import json
 from importlib import import_module
 from pathlib import Path
 
@@ -95,6 +96,52 @@ def test_rejects_incomplete_or_incorrectly_scoped_stage(tmp_path: Path) -> None:
     path.rename(path.with_suffix(".missing"))
     with pytest.raises(PersistenceError):
         repo.read_stage(accepted, StageKind.EPISODE_BRIEF, EpisodeBrief)
+
+
+@pytest.mark.parametrize(
+    ("evidence", "field", "replacement", "message"),
+    [
+        ("manifest", "stage_id", "alternate", "Stage manifest"),
+        ("manifest", "stage_kind", "story_outline", "Stage manifest"),
+        ("manifest", "generation_key_sha256", "d" * 64, "Stage manifest"),
+        ("manifest", "content_sha256", "d" * 64, "Stage manifest"),
+        ("manifest", "document_reference", "alternate.json", "Stage manifest"),
+        ("manifest", "provenance_reference", "alternate.json", "Stage manifest"),
+        ("provenance", "stage_id", "alternate", "Stage provenance"),
+        ("provenance", "execution_id", "exec-" + "d" * 32, "Stage provenance"),
+        ("provenance", "generation_key_sha256", "d" * 64, "Stage provenance"),
+        ("provenance", "output_content_sha256", "d" * 64, "Stage provenance"),
+        ("provenance", "dependency_content_sha256", ["d" * 64], "Stage provenance"),
+        ("content", "title", "Altered pilot", "Stage content hash"),
+    ],
+)
+def test_resume_rejects_changed_stage_evidence(
+    tmp_path: Path, evidence: str, field: str, replacement: object, message: str
+) -> None:
+    repo = repository(tmp_path)
+    document = brief()
+    accepted = repo.publish_stage(StageKind.EPISODE_BRIEF, document, provenance(document))
+    manifest = tmp_path / accepted.artifact_reference
+    references = json.loads(manifest.read_bytes())
+    paths = {
+        "manifest": manifest,
+        "provenance": tmp_path / references["provenance_reference"],
+        "content": tmp_path / references["document_reference"],
+    }
+    path = paths[evidence]
+    payload = json.loads(path.read_bytes())
+    payload[field] = replacement
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(PersistenceError, match=message):
+        repo.read_stage(accepted, StageKind.EPISODE_BRIEF, EpisodeBrief)
+
+
+def test_stage_rejects_mismatched_provenance_before_publication(tmp_path: Path) -> None:
+    repo = repository(tmp_path)
+    with pytest.raises(PersistenceError, match="provenance hash"):
+        repo.publish_stage(StageKind.EPISODE_BRIEF, brief(), provenance(brief("Other")))
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_attempt_preserves_bounded_rejected_bytes_and_truncation(tmp_path: Path) -> None:

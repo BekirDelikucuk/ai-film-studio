@@ -55,6 +55,29 @@ def test_current_execution_cannot_rewrite_another_jobs_reservation(tmp_path: Pat
     assert repo.read_intent(EXECUTION) == original
 
 
+def test_recovery_rejects_an_intent_copied_from_another_execution(tmp_path: Path) -> None:
+    repo = repository(tmp_path)
+    original = repo.reserve(
+        JOB, EXECUTION, content_sha256="a" * 64, source_manifest_sha256="b" * 64
+    )
+    copied = original.model_copy(update={"execution_id": "exec-" + "d" * 32})
+    module = import_module("ai_film_studio.storyboard.infrastructure.revision_repository")
+    ProjectStorage(tmp_path).replace_json(module._intent_reference(EXECUTION), copied)
+    with pytest.raises(PersistenceError, match="references a different execution"):
+        repo.recover_committed(original)
+
+
+def test_recovery_rejects_an_altered_reservation(tmp_path: Path) -> None:
+    repo = repository(tmp_path)
+    original = repo.reserve(
+        JOB, EXECUTION, content_sha256="a" * 64, source_manifest_sha256="b" * 64
+    )
+    altered = original.model_copy(update={"content_sha256": "d" * 64})
+    with pytest.raises(ProtectedOutputError, match="differs from stored evidence"):
+        repo.recover_committed(altered)
+    assert repo.read_intent(EXECUTION) == original
+
+
 def test_crash_after_publication_reuses_the_only_committed_revision(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -214,4 +237,14 @@ def test_crash_after_publication_reuses_the_only_committed_revision(
     recovered = repo.recover_committed(intent)
     assert recovered.storyboard == story
     assert repo.read_intent(EXECUTION).status == "published"
+    assert repo.publish(intent, metadata, story, sources) == recovered
     assert [path.name for path in (tmp_path / "creative" / "revisions").iterdir()] == [revision_id]
+
+    with pytest.raises(ProtectedOutputError, match="reserved publication identity"):
+        repo.publish(
+            intent, metadata.model_copy(update={"content_sha256": "d" * 64}), story, sources
+        )
+    revision_root = tmp_path / "creative" / "revisions" / revision_id
+    revision_root.rename(revision_root.with_name("missing"))
+    with pytest.raises(PersistenceError, match="Recorded published revision is missing"):
+        repo.recover_committed(intent)
