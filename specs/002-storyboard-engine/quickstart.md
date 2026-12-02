@@ -68,6 +68,27 @@ Editing and regeneration create new unapproved revisions. To approve a child
 revision, inspect and review that child, then supply its identifier and hash.
 Approval is independent of commercial model authorization.
 
+## Correct a narrative revision
+
+Prepare a versioned narrative request using the
+[narrative edit request schema](contracts/narrative-edit-request.schema.json).
+Supply the revised outline prose and every existing beat, scene purpose,
+scene action, emotional state and ordered speech list. For each optional
+shot visual edit, supply the composition, visual prompt and camera motion.
+Keep all existing identities, relationships and shot durations.
+
+```powershell
+$operationId = "edit-" + [guid]::NewGuid().ToString("N")
+uv run --offline --no-sync python -m ai_film_studio storyboard edit-narrative $revisionId narrative-edit.json --project-root $project --expected-content-sha256 $contentHash --operation-id $operationId
+```
+
+Save the operation ID. After an interruption, rerun the same command with
+the same operation ID, parent hash and request. The operation creates an
+unapproved child and verifies its rebuilt sources without inference. Inspect
+the child and use its exact ID and content hash for any subsequent approval.
+Structural validation does not guarantee narrative continuity. Review the
+reconstructed source chain and the final storyboard together.
+
 ## Resume and recover
 
 ```powershell

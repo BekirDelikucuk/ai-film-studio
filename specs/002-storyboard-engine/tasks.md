@@ -470,11 +470,11 @@ final requirement acceptance.
 
 #### T046 - Human creative acceptance and final revision approval
 
-- [ ] T046: Review the generated creative pilot and resolve required creative corrections using the approved revision workflow.
+- [x] T046: Review the generated creative pilot and resolve required creative corrections using the approved revision workflow.
 - Dependencies: T036A, T038, T044, T045
 - Test groups: TS-013, TS-016
 - Acceptance: All mandatory human review criteria are satisfied and the exact accepted revision receives explicit approval.
-- Status: Pending. The corrected single-character candidate passed CLI validation.
+- Historical review: The corrected single-character candidate passed CLI validation.
   The shot compositions now match the monitor sequence. Source actions still
   repeat the arrival of the recording and describe investigation before arrival.
   See `output/phase-j/t046-recorded-voice-candidate/review-composition-candidate.json`.
@@ -482,8 +482,11 @@ final requirement acceptance.
   review. Findings are recorded in the review files under
   `output/phase-j/t046-ordered-short` and `output/phase-j/t046-single-scene-playback`.
   T036A subsequently published and verified the corrected, unapproved
-  revision `rev-bf8062fd201f4ebaa347f8bc9ec4cf21`. Human approval of its
-  exact content SHA-256 is pending.
+  revision `rev-bf8062fd201f4ebaa347f8bc9ec4cf21`.
+- Status: Completed. The developer explicitly approved the exact revision
+  and content hash. The supported CLI recorded
+  `approval-c551d074bf6b4e49b78ca02f3a36a2a9`. See
+  [T046 final creative acceptance](t046-final-creative-acceptance.md).
 
 #### T047 - Final quality gates and requirement acceptance
 
@@ -504,7 +507,8 @@ final requirement acceptance.
   `t047-requirement-review.json`.
   The technical follow-up in `t047-technical-requirement-review.json` links
   the outstanding technical items to executed tests. SC-001, SC-005, SC-017,
-  and CL-013 still require creative review and final acceptance.
+  and CL-013 now have T046 creative evidence. Final individual scenario
+  verification remains open. See [T047 verification status](t047-verification-status.md).
 
 #### T048 - Feature release and integration verification
 

@@ -92,6 +92,32 @@ def test_resume_rejects_nonterminal_history(tmp_path: Path) -> None:
     assert jobs.read_execution(execution.execution_id).status is JobStatus.PENDING
 
 
+def test_resume_rejects_full_execution_history_before_allocating(tmp_path: Path) -> None:
+    jobs = repo(tmp_path)
+    first = jobs.create(brief())
+    jobs.transition(first.execution_id, JobStatus.FAILED)
+    history = jobs.read_history(first.job_id).model_dump(mode="json")
+    older = [
+        {
+            "execution_id": f"exec-{index:032x}",
+            "record_reference": f".storyboard/executions/exec-{index:032x}.json",
+        }
+        for index in range(255)
+    ]
+    history["executions"] = [*older, *history["executions"]]
+    storage = ProjectStorage(tmp_path)
+    reference = f".storyboard/jobs/{first.job_id}/history.json"
+    storage.replace_json(reference, history)
+    prior = storage.read_bytes(reference)
+    executions = list((tmp_path / ".storyboard" / "executions").iterdir())
+
+    with pytest.raises(PersistenceError, match="256-execution history limit"):
+        jobs.resume(first.job_id)
+
+    assert storage.read_bytes(reference) == prior
+    assert list((tmp_path / ".storyboard" / "executions").iterdir()) == executions
+
+
 def test_resume_rejects_a_changed_saved_brief(tmp_path: Path) -> None:
     jobs = repo(tmp_path)
     execution = jobs.create(brief())
