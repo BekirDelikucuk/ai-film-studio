@@ -82,3 +82,23 @@ def test_completion_requires_committed_revision_and_resolved_resources(tmp_path:
     assert finished.committed_revision_id == revision
     with pytest.raises(ProtectedOutputError, match="Completed jobs"):
         jobs.resume(job.job_id)
+
+
+def test_resume_rejects_nonterminal_history(tmp_path: Path) -> None:
+    jobs = repo(tmp_path)
+    execution = jobs.create(brief())
+    with pytest.raises(PersistenceError, match="incomplete or incompatible"):
+        jobs.resume(execution.job_id)
+    assert jobs.read_execution(execution.execution_id).status is JobStatus.PENDING
+
+
+def test_resume_rejects_a_changed_saved_brief(tmp_path: Path) -> None:
+    jobs = repo(tmp_path)
+    execution = jobs.create(brief())
+    jobs.transition(execution.execution_id, JobStatus.FAILED)
+    history = jobs.read_history(execution.job_id)
+    snapshot = ProjectStorage(tmp_path).resolve(history.brief_reference)
+    snapshot.write_text(brief("Different").model_dump_json(), encoding="utf-8")
+    with pytest.raises(PersistenceError, match="saved brief identity"):
+        jobs.resume(execution.job_id)
+    assert jobs.read_history(execution.job_id) == history
