@@ -463,6 +463,9 @@ final requirement acceptance.
   The shot compositions now match the monitor sequence. Source actions still
   repeat the arrival of the recording and describe investigation before arrival.
   See `output/phase-j/t046-recorded-voice-candidate/review-composition-candidate.json`.
+  Two further briefs completed local generation but failed chronological
+  review. Findings are recorded in the review files under
+  `output/phase-j/t046-ordered-short` and `output/phase-j/t046-single-scene-playback`.
 
 #### T047 - Final quality gates and requirement acceptance
 
@@ -481,7 +484,9 @@ final requirement acceptance.
   in `t047-partial-requirement-evidence.json`.
   The follow-up inventory reconciles all 60 approved traceability IDs in
   `t047-requirement-review.json`.
-  T046 approval and final requirement acceptance remain open.
+  The technical follow-up in `t047-technical-requirement-review.json` links
+  the outstanding technical items to executed tests. SC-001, SC-005, SC-017,
+  and CL-013 still require creative review and final acceptance.
 
 #### T048 - Feature release and integration verification
 
