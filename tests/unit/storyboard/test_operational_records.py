@@ -123,6 +123,13 @@ def test_attempt_records_preserve_only_observed_metrics_and_bound_diagnostics() 
     assert attempt.model_dump(mode="json")["provider_metrics"] == {"eval_count": 14}
     with pytest.raises(ValidationError):
         models().GenerationAttempt.model_validate({**payload, "provider_state_uncertain": True})
+    with pytest.raises(ValidationError, match="must not precede"):
+        models().GenerationAttempt.model_validate(
+            {**payload, "completed_at": "2026-12-02T11:59:59Z"}
+        )
+    for changes in ({"response_sha256": None}, {"validation_errors": ["Unexpected error"]}):
+        with pytest.raises(ValidationError, match="require a verified response"):
+            models().GenerationAttempt.model_validate({**payload, **changes})
     with pytest.raises(ValidationError):
         models().GenerationAttempt.model_validate(
             {
@@ -151,3 +158,5 @@ def test_history_rejects_incorrect_latest_identity() -> None:
     assert models().JobHistory.model_validate(payload).latest_execution_id == execution_id
     with pytest.raises(ValidationError):
         models().JobHistory.model_validate({**payload, "latest_execution_id": "exec-" + "b" * 32})
+    with pytest.raises(ValidationError, match="unique"):
+        models().JobHistory.model_validate({**payload, "executions": payload["executions"] * 2})
