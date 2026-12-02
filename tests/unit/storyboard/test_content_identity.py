@@ -99,3 +99,9 @@ def test_validated_defaults_and_raw_file_bytes_have_separate_identities() -> Non
     assert canonical.content_sha256(implicit) == canonical.content_sha256(explicit)
     raw = (explicit.model_dump_json(indent=2) + "\n").encode()
     assert sha256(raw).hexdigest() != canonical.content_sha256(explicit)
+
+
+@pytest.mark.parametrize("value", [{1: "x"}, {"é": "x", "é": "y"}])
+def test_canonical_encoder_rejects_ambiguous_object_keys(value: object) -> None:
+    with pytest.raises(CreativeValidationError):
+        identity().canonical_json(value)

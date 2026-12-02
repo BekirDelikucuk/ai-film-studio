@@ -89,3 +89,30 @@ def test_reparse_paths_are_rejected(tmp_path: Path) -> None:
     with pytest.raises(PersistenceError):
         storage(tmp_path).replace_json(".storyboard/executions/record.json", {})
     assert not (target / "executions" / "record.json").exists()
+
+
+def test_oversized_read_and_non_json_objects_fail_at_the_boundary(tmp_path: Path) -> None:
+    project = storage(tmp_path)
+    (tmp_path / "large.json").write_bytes(b"x" * (MAX_DOCUMENT_BYTES + 1))
+    with pytest.raises(PersistenceError, match="byte limit"):
+        project.read_bytes("large.json")
+    (tmp_path / "bad.json").write_bytes(b'{"x":1,"x":2}')
+    with pytest.raises(PersistenceError, match="Invalid project JSON"):
+        project.read_json("bad.json")
+    with pytest.raises(PersistenceError, match="serialize"):
+        project.publish_json(".storyboard/invalid.json", {"x": float("nan")})
+
+
+@pytest.mark.parametrize(
+    "files",
+    [{}, {"a.json": b"{}", "A.json": b"{}"}, {"../escape.json": b"{}"}],
+)
+def test_directory_rejects_empty_or_unsafe_entries(tmp_path: Path, files: dict[str, bytes]) -> None:
+    with pytest.raises(PersistenceError):
+        storage(tmp_path).publish_directory("creative/revisions/rev-1", files)
+
+
+def test_network_and_missing_roots_are_rejected(tmp_path: Path) -> None:
+    for root in (tmp_path / "missing", Path("//server/share/project"), Path("relative")):
+        with pytest.raises(PersistenceError):
+            storage(root)

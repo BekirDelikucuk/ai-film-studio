@@ -1,7 +1,6 @@
 """Run admitted provider stages, retain attempt evidence, and accept verified results."""
 
 import asyncio
-import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -20,7 +19,6 @@ from ai_film_studio.storyboard.application.operational_records import (
     ProviderMetrics,
 )
 from ai_film_studio.storyboard.application.provider_ports import (
-    GenerationMessage,
     GenerationOptions,
     GenerationRequest,
     GenerationResponse,
@@ -145,10 +143,14 @@ class ProviderStageRunner:
             return cached
 
         retry = RetryPolicy(max_attempts=self._settings.max_attempts)
-        correction: GenerationMessage | None = None
+        correction: str | None = None
         attempt_number = 1
         while True:
-            effective = messages if correction is None else (*messages, correction)
+            effective = (
+                messages
+                if correction is None
+                else prompt.messages({**source, "correction": correction})
+            )
             assess_context(
                 effective, schema, options, safety_margin=self._settings.context_safety_margin
             )
@@ -174,10 +176,8 @@ class ProviderStageRunner:
                 try:
                     document = transform(decode_json(content, max_bytes=request.max_output_bytes))
                 except (CreativeValidationError, ValidationError) as exc:
-                    detail = str(exc).splitlines()[0]
-                    raise InvalidStructuredOutput(
-                        f"Correct the structured output: {detail}", content=content
-                    ) from exc
+                    detail = _validation_feedback(exc)
+                    raise InvalidStructuredOutput(detail, content=content) from exc
             except (Exception, asyncio.CancelledError) as exc:
                 if isinstance(exc, RejectedProviderOutput):
                     content = exc.content
@@ -194,10 +194,7 @@ class ProviderStageRunner:
                 if not isinstance(exc, RejectedProviderOutput):
                     raise
                 next_attempt = retry.correction(exc, exc.content)
-                correction = GenerationMessage(
-                    role="user",
-                    content=json.dumps({"correction": next_attempt.feedback}, ensure_ascii=False),
-                )
+                correction = next_attempt.feedback
                 attempt_number = next_attempt.attempt_number
                 continue
 
@@ -283,6 +280,18 @@ class ProviderStageRunner:
             diagnostic_truncated=False,
         )
         self._store.record_attempt(attempt, diagnostic=content if failure is not None else None)
+
+
+def _validation_feedback(failure: CreativeValidationError | ValidationError) -> str:
+    if isinstance(failure, ValidationError):
+        messages = []
+        for entry in failure.errors(include_input=False, include_url=False, include_context=False)[
+            :3
+        ]:
+            field = ".".join(map(str, entry["loc"])) or "document"
+            messages.append(f"{field}: {entry['msg']}")
+        return "; ".join(messages)
+    return str(failure).splitlines()[0]
 
 
 def _outcome(failure: BaseException | None) -> tuple[AttemptOutcome, bool]:

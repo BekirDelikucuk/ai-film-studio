@@ -13,6 +13,26 @@ PLANNER_VERSION = "deterministic-1.0"
 MANUAL_PLANNER_VERSION = "manual-timing-1.0"
 
 
+def scene_frame_groups(brief: EpisodeBrief, scene_count: int) -> tuple[tuple[int, ...], ...]:
+    """Return the exact deterministic frame budget of each shot in each scene."""
+    if not 1 <= scene_count <= brief.target_shot_count:
+        raise CreativeValidationError("Each screenplay scene requires at least one shot.")
+    shots_per_scene, extra_shots = divmod(brief.target_shot_count, scene_count)
+    frames_per_shot, extra_frames = divmod(brief.target_duration_frames, brief.target_shot_count)
+    offset = 0
+    groups = []
+    for scene_index in range(scene_count):
+        shot_count = shots_per_scene + (scene_index < extra_shots)
+        groups.append(
+            tuple(
+                frames_per_shot + (index < extra_frames)
+                for index in range(offset, offset + shot_count)
+            )
+        )
+        offset += shot_count
+    return tuple(groups)
+
+
 def build_shot_plan(
     brief: EpisodeBrief,
     screenplay: ScreenplayDraft,
@@ -23,14 +43,11 @@ def build_shot_plan(
     """Distribute shots across scenes, then distribute all frames across shots."""
     if screenplay.episode_id != brief.episode_id:
         raise CreativeValidationError("Screenplay and brief episode IDs must match.")
-    if len(screenplay.scenes) > brief.target_shot_count:
-        raise CreativeValidationError("Each screenplay scene requires at least one shot.")
-
-    shots_per_scene, extra_shots = divmod(brief.target_shot_count, len(screenplay.scenes))
-    frames_per_shot, extra_frames = divmod(brief.target_duration_frames, brief.target_shot_count)
     shots: list[PlannedShot] = []
-    for scene_index, scene in enumerate(screenplay.scenes):
-        for _ in range(shots_per_scene + (scene_index < extra_shots)):
+    for scene, frames in zip(
+        screenplay.scenes, scene_frame_groups(brief, len(screenplay.scenes)), strict=True
+    ):
+        for duration in frames:
             shot_index = len(shots)
             shots.append(
                 PlannedShot(
@@ -38,7 +55,7 @@ def build_shot_plan(
                     scene_id=scene.scene_id,
                     location_id=scene.location_id,
                     character_ids=scene.character_ids,
-                    duration_frames=frames_per_shot + (shot_index < extra_frames),
+                    duration_frames=duration,
                     speech=(),
                 )
             )

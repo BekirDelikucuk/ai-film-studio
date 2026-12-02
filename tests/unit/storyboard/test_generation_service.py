@@ -374,3 +374,59 @@ def test_resume_at_ordered_stage_publication_boundaries(
     assert result.job.status is JobStatus.COMPLETED
     assert result.job.prior_execution_id is not None
     assert fake.generate.await_count == (5 if boundary == "accepted_index" else 4)
+
+
+def test_visual_retry_has_actionable_field_feedback_without_replacing_source(
+    tmp_path: Path,
+) -> None:
+    fake = AsyncMock()
+    oversized = {
+        "results": [{**OUTPUTS[-1]["results"][0], "composition": "x" * 241}],
+    }
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in [*OUTPUTS[:-1], oversized, OUTPUTS[-1]]
+    ]
+    result = asyncio.run(service(tmp_path, fake).generate(BRIEF))
+    assert result.job.status is JobStatus.COMPLETED
+    rejected, corrected = [call.args[0] for call in fake.generate.await_args_list[-2:]]
+    original_source = json.loads(rejected.messages[1].content)
+    corrected_source = json.loads(corrected.messages[1].content)
+    feedback = corrected_source.pop("correction")
+    assert "composition" in feedback and "240" in feedback
+    assert corrected_source == original_source
+
+
+@pytest.mark.parametrize("failure_kind", ["timeout", "transport", "outer_limit", "cancelled"])
+def test_terminal_request_failures_preserve_attempt_evidence_without_retry(
+    tmp_path: Path, failure_kind: str
+) -> None:
+    from ai_film_studio.storyboard.domain.errors import (
+        ProviderStateUncertain,
+        ProviderTimeout,
+        ProviderUnavailable,
+        ResponseTooLarge,
+    )
+
+    fake = AsyncMock()
+    if failure_kind == "cancelled":
+        error: BaseException = asyncio.CancelledError()
+        expected = "cancelled"
+    else:
+        expected, cause = {
+            "timeout": ("timeout", ProviderTimeout("Deadline")),
+            "transport": ("transport_failure", ProviderUnavailable("Connection")),
+            "outer_limit": ("response_too_large", ResponseTooLarge("Envelope")),
+        }[failure_kind]
+        error = ProviderStateUncertain("Completion is unknown.")
+        error.__cause__ = cause
+    fake.generate.side_effect = error
+    generation = service(tmp_path, fake)
+    with pytest.raises(type(error)):
+        asyncio.run(generation.generate(BRIEF))
+    fake.generate.assert_awaited_once()
+    project = tmp_path / "project"
+    persisted = next((project / ".storyboard" / "attempts").glob("attempt-*.json"))
+    evidence = json.loads(persisted.read_text(encoding="utf-8"))
+    assert evidence["outcome"] == expected
+    assert evidence["provider_state_uncertain"]

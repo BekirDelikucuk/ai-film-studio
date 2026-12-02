@@ -75,6 +75,14 @@ class ResponseTooLarge(ProviderError):
     """The provider response exceeds its size budget."""
 
 
+class CompletedResponseTooLarge(ResponseTooLarge):
+    """A verified terminal response exceeded its structured output limit."""
+
+
+class CompletedResponseProtocolError(ProviderProtocolError):
+    """A verified terminal response carried invalid completion metadata."""
+
+
 class ProviderTimeout(ProviderError):
     """A provider operation exceeded its time budget."""
 

@@ -436,11 +436,11 @@ final requirement acceptance.
 
 #### T044 - Real provider calibration and hardware acceptance
 
-- [ ] T044: Execute opt-in local hardware tests for dynamic schemas, context safety, the pilot and a distinct episode brief.
+- [x] T044: Execute opt-in local hardware tests for dynamic schemas, context safety, the pilot and a distinct episode brief.
 - Dependencies: T019, T020, T042, T043
 - Test groups: TS-005, TS-006, TS-007, TS-012, TS-015
 - Acceptance: Actual provider metrics and outcomes are captured; unsafe context handling or required generation failures remain acceptance blockers.
-- Status: Pending.
+- Status: Completed.
 
 #### T045 - Complete disconnected generation acceptance
 

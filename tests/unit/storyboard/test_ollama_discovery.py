@@ -108,3 +108,41 @@ def test_does_not_query_an_unconfigured_model() -> None:
     )
     with pytest.raises(ModelIdentityMismatch):
         asyncio.run(discovery.discover_model("different-model", SETTINGS.model_digest))
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(302, headers={"Location": "https://example.invalid/"}),
+        httpx.Response(200, content=b"malformed"),
+        httpx.Response(200, json={"done": False}),
+        httpx.Response(200, json={"done": True, "done_reason": "unload"}),
+    ],
+)
+def test_unload_route_is_strictly_local_and_validated(response: httpx.Response) -> None:
+    from ai_film_studio.storyboard.application.provider_ports import ModelIdentity
+
+    module = import_module("ai_film_studio.storyboard.infrastructure.ollama")
+    identity = ModelIdentity(
+        provider_name="ollama",
+        provider_version="1.0",
+        model_name=SETTINGS.model,
+        model_digest=SETTINGS.model_digest,
+    )
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert request.url.path == "/api/generate"
+        assert json.loads(request.content) == {
+            "model": SETTINGS.model,
+            "keep_alive": 0,
+            "stream": False,
+        }
+        return response
+
+    discovery = module.OllamaDiscovery(SETTINGS, transport=httpx.MockTransport(transport))
+    if response.is_success and b'"done":true' in response.content:
+        asyncio.run(discovery.unload_model(identity))
+    else:
+        with pytest.raises(ProviderError):
+            asyncio.run(discovery.unload_model(identity))

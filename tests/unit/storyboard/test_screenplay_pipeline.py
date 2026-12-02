@@ -3,6 +3,8 @@
 import asyncio
 from importlib import import_module
 
+import pytest
+
 from ai_film_studio.storyboard.application.outline_pipeline import OutlineStages
 from ai_film_studio.storyboard.application.provider_ports import GenerationOptions
 from ai_film_studio.storyboard.application.scene_mapping import map_scene_allocation
@@ -103,6 +105,38 @@ def test_screenplay_builds_ordered_scene_and_unique_speech_ids() -> None:
     assert [scene.scene_id for scene in result.screenplay.scenes] == ["scene-001", "scene-002"]
     assert [shot.duration_frames for shot in result.plan.shots] == [60, 60]
     assert len({shot.speech[0].speech_id for shot in result.plan.shots}) == 2
+
+
+def test_unschedulable_speech_is_rejected_before_group_acceptance() -> None:
+    from ai_film_studio.storyboard.domain.errors import CreativeValidationError
+
+    module = import_module("ai_film_studio.storyboard.application.screenplay_pipeline")
+
+    class CorrectedStages(FakeStages):
+        rejected = False
+
+        async def generate(self, stage, transform, **kwargs):
+            excessive = {
+                "action": "The light turns on.",
+                "emotional_state": "",
+                "speech": [
+                    {
+                        "kind": "narration",
+                        "speaker_index": None,
+                        "source": "voiceover",
+                        "text": "One two three four five six.",
+                    }
+                ],
+            }
+            with pytest.raises(CreativeValidationError, match="5 words per shot"):
+                transform({"scenes": [excessive for _ in kwargs["partition_ids"]]})
+            self.rejected = True
+            return await super().generate(stage, transform, **kwargs)
+
+    stages = CorrectedStages()
+    result = asyncio.run(module.generate_screenplay_and_plan(outline_fixture(), stages))
+    assert stages.rejected
+    assert all(shot.speech[0].text == "A signal." for shot in result.plan.shots)
 
 
 def test_visual_pipeline_rejects_cross_group_duplicates_before_acceptance() -> None:

@@ -10,12 +10,13 @@ from ai_film_studio.storyboard.application.provider_ports import (
     ShortLabel,
 )
 from ai_film_studio.storyboard.domain.errors import (
+    CompletedResponseProtocolError,
+    CompletedResponseTooLarge,
     CreativeValidationError,
     IncompleteGeneration,
     InvalidStructuredOutput,
     ProviderProtocolError,
     ProviderStateUncertain,
-    ResponseTooLarge,
 )
 from ai_film_studio.storyboard.domain.json_codec import decode_json
 
@@ -68,10 +69,14 @@ def parse_chat_response(
     try:
         envelope = _Envelope.model_validate(document)
     except ValidationError as exc:
-        raise ProviderProtocolError("Ollama returned invalid completion metadata.") from exc
+        raise CompletedResponseProtocolError(
+            "Ollama returned invalid completion metadata."
+        ) from exc
     content = envelope.message.content.encode("utf-8")
     if len(content) > max_output_bytes:
-        raise ResponseTooLarge("Completed Ollama structured output exceeds its byte limit.")
+        raise CompletedResponseTooLarge(
+            "Completed Ollama structured output exceeds its byte limit."
+        )
     try:
         parsed = decode_json(content, max_bytes=max_output_bytes)
     except CreativeValidationError as exc:

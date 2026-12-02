@@ -43,8 +43,15 @@ def build_proposal_schema(
         scenes["maxItems"] = _count(shot_count, 1, 24, "shot_count")
         properties = scenes["items"]["properties"]
         beats = _count(beat_count, 1, 8, "beat_count")
-        properties["beat_indices"]["maxItems"] = beats
-        properties["beat_indices"]["items"]["maximum"] = beats - 1
+        # Ordered coverage and unique per-scene indices imply a consecutive slice.
+        properties["beat_indices"] = {
+            "type": "array",
+            "enum": [
+                list(range(start, start + count))
+                for count in range(1, beats + 1)
+                for start in range(beats - count + 1)
+            ],
+        }
         properties["location_index"]["maximum"] = _count(location_count, 1, 8, "location_count") - 1
         characters = _count(character_count, 0, 8, "character_count")
         indices = properties["character_indices"]

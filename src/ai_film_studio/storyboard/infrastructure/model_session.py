@@ -23,6 +23,8 @@ from ai_film_studio.storyboard.application.provider_ports import (
 from ai_film_studio.storyboard.config import StoryboardSettings
 from ai_film_studio.storyboard.domain.creative_storyboard import UtcTimestamp
 from ai_film_studio.storyboard.domain.errors import (
+    CompletedResponseProtocolError,
+    CompletedResponseTooLarge,
     IncompleteGeneration,
     InvalidStructuredOutput,
     ModelIdentityMismatch,
@@ -150,7 +152,12 @@ class ModelSession:
         self._transition("request_in_flight", active_attempt_id=attempt_id)
         try:
             response = await self._budget.dispatch(self._provider, request)
-        except (IncompleteGeneration, InvalidStructuredOutput):
+        except (
+            CompletedResponseProtocolError,
+            CompletedResponseTooLarge,
+            IncompleteGeneration,
+            InvalidStructuredOutput,
+        ):
             self._transition("active", active_attempt_id=None)
             raise
         except BaseException:

@@ -81,7 +81,10 @@ def map_scene_allocation(
 
     flattened = (beat_id for scene in mapped for beat_id in scene.beat_ids)
     if tuple(beat_id for beat_id, _ in groupby(flattened)) != beats:
-        raise CreativeValidationError("Scene allocation must cover all outline beats in order.")
+        raise CreativeValidationError(
+            f"Cover outline beat indices 0 through {len(beats) - 1} in ascending order. "
+            "Use one beat per scene when possible. Never return to an earlier index."
+        )
     return SceneAllocation(
         schema_version="1.0",
         episode_id=brief.episode_id,

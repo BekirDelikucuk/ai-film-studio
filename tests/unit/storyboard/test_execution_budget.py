@@ -79,3 +79,16 @@ def test_dispatch_applies_remaining_time_and_stops_after_cancellation() -> None:
     with pytest.raises(GenerationCancelled):
         asyncio.run(execution.dispatch(provider, req))
     provider.generate.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "invalid", [{"execution_seconds": 1801}, {"cleanup_seconds": float("nan")}]
+)
+def test_rejects_invalid_execution_windows(invalid: dict[str, float]) -> None:
+    with pytest.raises(ValueError):
+        budget(**invalid)
+
+
+def test_rejects_invalid_request_window() -> None:
+    with pytest.raises(ValueError):
+        budget().request_timeout(float("inf"))

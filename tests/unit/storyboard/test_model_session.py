@@ -15,7 +15,11 @@ from ai_film_studio.storyboard.application.provider_ports import (
     ModelIdentity,
 )
 from ai_film_studio.storyboard.config import StoryboardSettings
-from ai_film_studio.storyboard.domain.errors import ProviderStateUncertain, ResourceBusyError
+from ai_film_studio.storyboard.domain.errors import (
+    ModelIdentityMismatch,
+    ProviderStateUncertain,
+    ResourceBusyError,
+)
 from ai_film_studio.storyboard.infrastructure.resource_coordination import (
     ResourceCoordinator,
     read_shared_json,
@@ -179,3 +183,67 @@ def test_active_cancellation_records_uncertainty_and_does_not_unload(tmp_path: P
     fake.generate.assert_awaited_once()
     fake.unload_model.assert_not_awaited()
     assert read_shared_json(tmp_path, "uncertainty.json") is not None
+
+
+def test_unrelated_residency_after_request_is_not_unloaded(tmp_path: Path) -> None:
+    fake = provider()
+    external = LoadedModel(model_name="other", model_digest="f" * 64)
+    fake.list_loaded_models.side_effect = [(), (external,)]
+
+    async def run() -> None:
+        with pytest.raises(ProviderStateUncertain):
+            async with open_session(tmp_path, fake) as session:
+                await session.dispatch(request(), attempt_id=ATTEMPT)
+
+    asyncio.run(run())
+    fake.unload_model.assert_not_awaited()
+    assert read_shared_json(tmp_path, "uncertainty.json") is not None
+
+
+def test_wrong_request_identity_never_dispatches(tmp_path: Path) -> None:
+    fake = provider()
+
+    async def run() -> None:
+        async with open_session(tmp_path, fake) as session:
+            wrong = request().model_copy(update={"expected_model_digest": "f" * 64})
+            with pytest.raises(ModelIdentityMismatch):
+                await session.dispatch(wrong, attempt_id=ATTEMPT)
+
+    asyncio.run(run())
+    fake.generate.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"unload_verified": True},
+        {"status": "request_in_flight"},
+        {"active_attempt_id": ATTEMPT},
+        {"status": "uncertain"},
+        {"uncertainty_reason": "Unexpected on an active session."},
+    ],
+)
+def test_persisted_session_state_rejects_conflicting_evidence(change: dict[str, object]) -> None:
+    from pydantic import ValidationError
+
+    from ai_film_studio.storyboard.infrastructure.model_session import ResourceSession
+
+    data = {
+        "schema_version": "1.0",
+        "session_id": "session-" + "a" * 32,
+        "execution_id": EXECUTION,
+        "provider_endpoint": SETTINGS.endpoint,
+        "provider_version": MODEL.provider_version,
+        "model_name": MODEL.model_name,
+        "model_digest": MODEL.model_digest,
+        "owner_process_id": 1,
+        "status": "active",
+        "active_attempt_id": None,
+        "created_at": "2026-12-02T12:00:00Z",
+        "updated_at": "2026-12-02T12:00:00Z",
+        "uncertainty_reason": None,
+        "unload_verified": False,
+    }
+    assert ResourceSession.model_validate(data).status == "active"
+    with pytest.raises(ValidationError):
+        ResourceSession.model_validate({**data, **change})

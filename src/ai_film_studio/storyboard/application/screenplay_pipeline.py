@@ -12,12 +12,12 @@ from ai_film_studio.storyboard.application.request_partitioning import (
     PartitionItem,
     partition_requests,
 )
-from ai_film_studio.storyboard.application.shot_planner import build_shot_plan
-from ai_film_studio.storyboard.application.speech_placement import place_speech
+from ai_film_studio.storyboard.application.shot_planner import build_shot_plan, scene_frame_groups
+from ai_film_studio.storyboard.application.speech_placement import place_scene_speech, place_speech
 from ai_film_studio.storyboard.domain.enums import StageKind
 from ai_film_studio.storyboard.domain.errors import CreativeValidationError
 from ai_film_studio.storyboard.domain.screenplay import ScreenplayDraft, ScreenplayScene
-from ai_film_studio.storyboard.domain.shot_plan import AllocatedScene, ShotPlan
+from ai_film_studio.storyboard.domain.shot_plan import AllocatedScene, PlannedShot, ShotPlan
 from ai_film_studio.storyboard.domain.validation import StoryboardDocument, freeze_array
 
 
@@ -38,7 +38,10 @@ class ScreenplayStages:
 
 
 def _map_group(
-    data: object, expected: tuple[AllocatedScene, ...], characters: tuple[str, ...]
+    data: object,
+    expected: tuple[AllocatedScene, ...],
+    characters: tuple[str, ...],
+    frames_by_scene: dict[str, tuple[int, ...]],
 ) -> ScreenplayGroup:
     if not isinstance(data, dict) or data.keys() != {"scenes"}:
         raise CreativeValidationError("Screenplay group must contain only scenes.")
@@ -94,33 +97,49 @@ def _map_group(
                 }
             )
         )
+    for scene in scenes:
+        frames = frames_by_scene[scene.scene_id]
+        slots = tuple(
+            PlannedShot(
+                shot_id=f"shot-{index:03d}",
+                scene_id=scene.scene_id,
+                location_id=scene.location_id,
+                character_ids=scene.character_ids,
+                duration_frames=duration,
+                speech=(),
+            )
+            for index, duration in enumerate(frames, 1)
+        )
+        try:
+            place_scene_speech(slots, scene)
+        except CreativeValidationError as exc:
+            capacities = "/".join(str(duration // 12) for duration in frames)
+            raise CreativeValidationError(
+                f"Fit ordered speech in {capacities} words per shot."
+            ) from exc
     return ScreenplayGroup(scenes=tuple(scenes))
 
 
-def _scene_inputs(source: OutlineStages) -> tuple[PartitionItem, ...]:
-    brief, outline, allocation = source.brief, source.outline, source.allocation
+def _scene_inputs(
+    source: OutlineStages, frames_by_scene: dict[str, tuple[int, ...]]
+) -> tuple[PartitionItem, ...]:
+    outline, allocation = source.outline, source.allocation
     scenes = allocation.scenes
     by_location = {location.location_id: location for location in outline.locations}
     by_beat = {beat.beat_id: beat for beat in outline.story_beats}
-    by_character = {character.character_id: character for character in outline.characters}
-    shots_per_scene, extra_shots = divmod(brief.target_shot_count, len(scenes))
-    base_frames, extra_frames = divmod(brief.target_duration_frames, brief.target_shot_count)
-    offset = 0
     result = []
-    for i, scene in enumerate(scenes):
-        shot_count = shots_per_scene + (i < extra_shots)
-        word_capacity = sum(
-            (base_frames + (index < extra_frames)) // 12
-            for index in range(offset, offset + shot_count)
-        )
-        offset += shot_count
+    for scene in scenes:
+        capacities = [duration // 12 for duration in frames_by_scene[scene.scene_id]]
+        location = by_location[scene.location_id]
         item_source: dict[str, JsonValue] = {
-            "scene_purpose": scene.scene_purpose,
-            "word_capacity": word_capacity,
-            "location": by_location[scene.location_id].model_dump(mode="json"),
-            "story_beats": [by_beat[beat].model_dump(mode="json") for beat in scene.beat_ids],
-            "visible_characters": [
-                by_character[character].model_dump(mode="json") for character in scene.character_ids
+            "purpose": scene.scene_purpose,
+            "speech_word_limit": sum(capacities),
+            "location": f"{location.name}. {location.description}",
+            "beats": [by_beat[beat].summary for beat in scene.beat_ids],
+            "visible_speakers": [
+                index
+                for index, character in enumerate(outline.characters)
+                if character.character_id in scene.character_ids
             ],
         }
         result.append(PartitionItem(scene.scene_id, scene.scene_id, item_source))
@@ -133,17 +152,20 @@ async def generate_screenplay_and_plan(
     """Generate scenes against fixed allocations, then plan and place every spoken line."""
     brief, outline, allocation = source.brief, source.outline, source.allocation
     stage = StageKind.SCREENPLAY_GROUP
-    items = _scene_inputs(source)
+    frames_by_scene = {
+        scene.scene_id: frames
+        for scene, frames in zip(
+            allocation.scenes, scene_frame_groups(brief, len(allocation.scenes)), strict=True
+        )
+    }
+    items = _scene_inputs(source, frames_by_scene)
     item_by_id = {item.item_id: item.source for item in items}
     scene_by_id = {scene.scene_id: scene for scene in allocation.scenes}
     shared: dict[str, JsonValue] = {
-        "synopsis": outline.synopsis,
+        "logline": outline.logline,
         "tone": brief.tone,
         "constraints": list(brief.creative_constraints),
-        "character_inventory": [
-            {"name": character.name, "character_id": character.character_id}
-            for character in outline.characters
-        ],
+        "speakers": [character.name for character in outline.characters],
     }
     groups = partition_requests(
         stage,
@@ -164,7 +186,12 @@ async def generate_screenplay_and_plan(
         }
         result = await stages.generate(
             stage,
-            partial(_map_group, expected=expected, characters=characters),
+            partial(
+                _map_group,
+                expected=expected,
+                characters=characters,
+                frames_by_scene=frames_by_scene,
+            ),
             model_type=ScreenplayGroup,
             source=group_source,
             schema=group.schema,

@@ -73,3 +73,46 @@ def test_atomic_shared_state_round_trip(tmp_path: Path) -> None:
     with pytest.raises(PersistenceError):
         module.replace_shared_json(state, "../escaped.json", {})
     assert not (tmp_path / "escaped.json").exists()
+
+
+def test_unconfigured_shared_lock_does_not_block_project_review(tmp_path: Path) -> None:
+    module = coordinator()
+    review = module.ResourceCoordinator(None)
+    with review.project_lock(tmp_path):
+        pass
+    with pytest.raises(PersistenceError, match="not configured"):
+        with review.shared_lock():
+            pytest.fail("Shared mode requires per-user state.")
+
+
+def test_shared_state_must_remain_outside_the_project(tmp_path: Path) -> None:
+    module = coordinator()
+    with pytest.raises(PersistenceError, match="outside"):
+        with module.ResourceCoordinator(tmp_path / "shared").project_lock(tmp_path):
+            pytest.fail("Overlapping state should be rejected.")
+
+
+def test_shared_record_failure_preserves_existing_data(tmp_path: Path, monkeypatch) -> None:
+    import os
+
+    module = coordinator()
+    module.replace_shared_json(tmp_path, "active-session.json", {"value": 1})
+
+    def denied(*_args):
+        raise PermissionError("Injected write denial.")
+
+    with monkeypatch.context() as failed:
+        failed.setattr(os, "replace", denied)
+        with pytest.raises(PersistenceError):
+            module.replace_shared_json(tmp_path, "active-session.json", {"value": 2})
+    assert module.read_shared_json(tmp_path, "active-session.json") == {"value": 1}
+    with pytest.raises(PersistenceError):
+        module.replace_shared_json(tmp_path, "active-session.json", {"value": float("inf")})
+
+
+@pytest.mark.parametrize("raw", [b"null", b'{"value":1,"value":2}', b"[" * 262145])
+def test_invalid_shared_records_never_look_absent(tmp_path: Path, raw: bytes) -> None:
+    module = coordinator()
+    (tmp_path / "active-session.json").write_bytes(raw)
+    with pytest.raises(PersistenceError):
+        module.read_shared_json(tmp_path, "active-session.json")

@@ -5,7 +5,12 @@ from importlib import import_module
 
 import pytest
 
-from ai_film_studio.storyboard.domain.errors import ProviderError, ProviderStateUncertain
+from ai_film_studio.storyboard.domain.errors import (
+    CompletedResponseProtocolError,
+    CompletedResponseTooLarge,
+    ProviderError,
+    ProviderStateUncertain,
+)
 
 
 def parse(payload: bytes, max_output_bytes: int = 32768):
@@ -42,7 +47,7 @@ def test_rejects_invalid_structured_content(content: str) -> None:
 
 def test_inner_limit_is_measured_in_utf8_bytes() -> None:
     data = envelope(message={"role": "assistant", "content": '{"a":"\u00e9"}'})
-    with pytest.raises(ProviderError):
+    with pytest.raises(CompletedResponseTooLarge):
         parse(data, max_output_bytes=9)
     assert parse(data, max_output_bytes=10).content == '{"a":"\u00e9"}'.encode()
 
@@ -79,5 +84,5 @@ def test_finished_length_termination_is_rejected_as_incomplete() -> None:
     ],
 )
 def test_rejects_invalid_completion_metadata(change: dict[str, object]) -> None:
-    with pytest.raises(ProviderError):
+    with pytest.raises(CompletedResponseProtocolError):
         parse(envelope(**change))

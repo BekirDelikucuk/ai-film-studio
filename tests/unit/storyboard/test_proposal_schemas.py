@@ -82,3 +82,15 @@ def test_bundled_templates_match_approved_schemas(stage: str) -> None:
         del expected[metadata]
     bundled = files("ai_film_studio.storyboard.prompts").joinpath(filename)
     assert json.loads(bundled.read_text("utf-8")) == expected
+
+
+def test_allocation_schema_allows_consecutive_groups_without_duplicates() -> None:
+    validator = schema(
+        StageKind.SCENE_ALLOCATION, beat_count=4, location_count=1, character_count=0, shot_count=2
+    )
+    entry = {"location_index": 0, "character_indices": [], "scene_purpose": "Reveal the key."}
+    assert validator.is_valid(
+        {"scenes": [{**entry, "beat_indices": [0, 1]}, {**entry, "beat_indices": [2, 3]}]}
+    )
+    for indices in ([0, 2], [2, 1], [0, 0], [3, 4], []):
+        assert not validator.is_valid({"scenes": [{**entry, "beat_indices": indices}]})

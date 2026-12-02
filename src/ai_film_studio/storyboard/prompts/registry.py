@@ -45,26 +45,27 @@ _PROMPTS = MappingProxyType(
             ),
         ),
         StageKind.SCENE_ALLOCATION: PromptTemplate(
-            version="scene-allocation-1.1",
+            version="scene-allocation-1.3",
             instruction=(
-                "Propose ordered scenes using zero-based inventory indices. "
-                "Cover all beats in ascending order. Never repeat an index within a scene. "
-                "Do not exceed the requested shot count."
+                "Use zero-based inventory indices. Assign one scene per beat when possible. "
+                "If fewer scenes are required, combine consecutive beats. "
+                "Cover all beats from index 0 upward without returning to a previous index. "
+                "Never repeat a beat within one scene. Stay within the shot count."
             ),
         ),
         StageKind.SCREENPLAY_GROUP: PromptTemplate(
-            version="screenplay-group-1.0",
+            version="screenplay-group-1.3",
             instruction=(
-                "Write one entry for each supplied scene in order. Use visual action and put "
-                "spoken words only in speech entries. Keep silent scenes' speech empty."
+                "Ordered scenes. Dialogue only in speech; [] if silent. "
+                "Use zero-based speakers and respect word limits."
             ),
         ),
         StageKind.VISUAL_ENRICHMENT: PromptTemplate(
-            version="visual-enrichment-1.0",
+            version="visual-enrichment-1.1",
             instruction=(
                 "Describe one distinct photorealistic cinematic still per supplied shot in order. "
-                "Keep identity and location consistent. "
-                "Use composition and camera motion separately."
+                "Keep identity and location consistent. Composition is one short sentence "
+                "(240 characters max). Put camera movement only in camera_motion."
             ),
         ),
     }

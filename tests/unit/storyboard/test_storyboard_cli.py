@@ -88,3 +88,20 @@ def test_resource_flag_carries_both_operator_assertions(monkeypatch, capsys) -> 
         operator_confirmed_clients_quiescent=True,
     )
     assert '"outcome": "resolved"' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("payload", ["[]", '{"schema_version":"1.0"}', '{"fps":24}'])
+def test_validate_rejects_unsupported_or_unbound_documents(
+    tmp_path: Path, capsys, payload: str
+) -> None:
+    (tmp_path / "candidate.json").write_text(payload, encoding="utf-8")
+    assert (
+        run_cli(["storyboard", "validate", "candidate.json", "--project-root", str(tmp_path)]) == 2
+    )
+    assert "INVALID_INPUT" in capsys.readouterr().err
+
+
+def test_invalid_project_root_is_an_input_error(tmp_path: Path, capsys) -> None:
+    missing = str(tmp_path / "missing")
+    assert run_cli(["storyboard", "inspect", "not-an-id", "--project-root", missing]) == 2
+    assert "INVALID_INPUT" in capsys.readouterr().err

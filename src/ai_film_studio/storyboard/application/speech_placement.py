@@ -26,7 +26,7 @@ def place_speech(plan: ShotPlan, screenplay: ScreenplayDraft) -> ShotPlan:
     shots = tuple(
         shot
         for (_, scene_shots), scene in zip(groups, screenplay.scenes, strict=True)
-        for shot in _place_scene_speech(scene_shots, scene)
+        for shot in place_scene_speech(scene_shots, scene)
     )
     return ShotPlan.model_validate({**plan.model_dump(), "shots": shots})
 
@@ -35,7 +35,7 @@ def _word_count(item: SpeechItem) -> int:
     return len(item.text.split())
 
 
-def _place_scene_speech(
+def place_scene_speech(
     shots: tuple[PlannedShot, ...], scene: ScreenplayScene
 ) -> tuple[PlannedShot, ...]:
     capacities = [shot.duration_frames // _FRAMES_PER_WORD for shot in shots]
