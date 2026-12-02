@@ -490,25 +490,16 @@ final requirement acceptance.
 
 #### T047 - Final quality gates and requirement acceptance
 
-- [ ] T047: Run complete regression, coverage, Ruff, strict Mypy, schema checks and concrete requirement traceability.
+- [x] T047: Run complete regression, coverage, Ruff, strict Mypy, schema checks and concrete requirement traceability.
 - Dependencies: T042, T043, T044, T045, T046
 - Test groups: TS-001, TS-002, TS-003, TS-004, TS-005, TS-006, TS-007, TS-008, TS-009, TS-010, TS-011, TS-012, TS-013, TS-014, TS-015, TS-016
 - Acceptance: Every mandatory requirement has passing execution evidence; all approved quality thresholds are met.
-- Status: Pending. The Storyboard quality run passed 595 tests with 96.379% statement
-  coverage and 90.000% branch coverage. The schema-focused run passed 47 tests.
-  Ruff lint, Ruff format in an isolated LF snapshot, and strict Mypy passed.
-  The full regression passed 4,263 tests including 3,668 renderer tests. The
-  final CLI path assertions also passed in the separate Storyboard quality run.
-  Evidence is recorded in `output/phase-j/t047-quality-thresholds-coverage.json`,
-  `t047-quality-thresholds-junit.xml`, `t047-schema-junit.xml`, and
-  `t047-full-regression-junit.xml`. Partial requirement evidence is available
-  in `t047-partial-requirement-evidence.json`.
-  The follow-up inventory reconciles all 60 approved traceability IDs in
-  `t047-requirement-review.json`.
-  The technical follow-up in `t047-technical-requirement-review.json` links
-  the outstanding technical items to executed tests. SC-001, SC-005, SC-017,
-  and CL-013 now have T046 creative evidence. Final individual scenario
-  verification remains open. See [T047 verification status](t047-verification-status.md).
+- Status: Completed. T047-C01 implements versioned visual-stage persistence and
+  verified legacy recovery. The final Storyboard run passed 615 tests with
+  96.458% statement and 90.295% branch coverage. The full regression passed
+  4,278 tests including 3,668 Feature 001 tests. All 184 baseline and
+  design verification obligations and all 60 requirement IDs have accepted
+  evidence. See [T047 final verification](t047-verification-status.md).
 
 #### T048 - Feature release and integration verification
 
@@ -528,66 +519,66 @@ They are not accepted requirement verification evidence.
 
 | Requirement | Related implementation tasks | Status |
 |---|---|---|
-| FR-001 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T042, T047 | Pending |
-| FR-002 | T002, T003, T004, T013, T014, T015, T016, T018, T032, T039, T042, T044, T047 | Pending |
-| FR-003 | T013, T014, T015, T016, T018, T032, T033, T034, T035, T039, T042, T044, T045, T047, T048 | Pending |
-| FR-004 | T013, T014, T015, T016, T018, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Pending |
-| FR-005 | T002, T003, T004, T005, T006, T007, T008, T012, T017, T018, T019, T020, T026, T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Pending |
-| FR-006 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T012, T018, T020, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| FR-007 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T012, T018, T020, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| FR-008 | T002, T003, T004, T005, T006, T007, T008, T012, T017, T018, T019, T020, T026, T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Pending |
-| FR-009 | T002, T003, T004, T005, T006, T007, T008, T011, T012, T018, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| FR-010 | T002, T003, T004, T007, T009, T010, T012, T020, T033, T042, T047 | Pending |
-| FR-011 | T007, T009, T010, T012, T020, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| FR-012 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T012, T018, T020, T026, T033, T034, T042, T047 | Pending |
-| FR-013 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T018, T020, T026, T033, T034, T042, T047 | Pending |
-| FR-014 | T001, T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T039, T040, T041, T042, T043, T047, T048 | Pending |
-| FR-015 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T026, T032, T034, T039, T042, T044, T047 | Pending |
-| FR-016 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T021, T022, T024, T026, T032, T034, T035, T039, T042, T044, T047 | Pending |
-| FR-017 | T015, T016, T021, T022, T024, T032, T034, T035, T042, T044, T047 | Pending |
-| FR-018 | T013, T014, T015, T016, T018, T021, T022, T024, T032, T034, T035, T039, T042, T044, T047 | Pending |
-| FR-019 | T014, T015, T016, T021, T022, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Pending |
-| FR-020 | T003, T013, T014, T015, T016, T017, T018, T026, T028, T029, T032, T033, T034, T035, T038, T039, T042, T044, T045, T047, T048 | Pending |
-| FR-021 | T022, T023, T027, T028, T030, T031, T035, T036, T038, T041, T042, T047 | Pending |
-| FR-022 | T022, T023, T027, T028, T030, T031, T035, T036, T038, T041, T042, T047 | Pending |
-| FR-023 | T003, T013, T016, T017, T026, T028, T029, T037, T038, T042, T047 | Pending |
-| FR-024 | T001, T002, T008, T031, T036, T036A, T037, T038, T039, T040, T041, T042, T043, T046, T047, T048 | Pending |
-| FR-025 | T008, T031, T036, T036A, T037, T038, T040, T042, T046, T047, T048 | Pending |
-| FR-026 | T003, T008, T013, T016, T017, T026, T028, T029, T031, T036, T036A, T037, T038, T040, T042, T046, T047 | Pending |
-| FR-027 | T008, T023, T027, T028, T030, T031, T035, T036, T036A, T037, T038, T040, T041, T042, T046, T047 | Pending |
-| FR-028 | T001, T002, T013, T014, T015, T016, T018, T021, T022, T023, T024, T027, T028, T030, T031, T032, T034, T035, T036, T038, T039, T040, T041, T042, T043, T044, T047, T048 | Pending |
-| FR-029 | T013, T014, T015, T016, T018, T032, T033, T034, T035, T039, T042, T044, T045, T047, T048 | Pending |
-| FR-030 | T001, T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T039, T040, T041, T042, T043, T047, T048 | Pending |
-| SC-001 | T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Pending |
-| SC-002 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| SC-003 | T007, T009, T010, T012, T020, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| SC-004 | T007, T009, T010, T012, T020, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| SC-005 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Pending |
-| SC-006 | T001, T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T039, T040, T041, T042, T043, T047, T048 | Pending |
-| SC-007 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T021, T022, T024, T026, T032, T034, T035, T039, T042, T044, T047 | Pending |
-| SC-008 | T015, T016, T021, T022, T024, T032, T034, T035, T042, T044, T047 | Pending |
-| SC-009 | T022, T028, T029, T030, T031, T035, T037, T041, T042, T047 | Pending |
-| SC-010 | T003, T013, T016, T017, T026, T028, T029, T032, T033, T034, T035, T038, T042, T044, T045, T047, T048 | Pending |
-| SC-011 | T008, T031, T036, T037, T038, T040, T042, T046, T047, T048 | Pending |
-| SC-012 | T008, T023, T027, T028, T030, T031, T035, T036, T037, T038, T040, T041, T042, T046, T047 | Pending |
-| SC-013 | T032, T033, T034, T035, T042, T044, T045, T047, T048 | Pending |
-| SC-014 | T014, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Pending |
-| SC-015 | T001, T002, T013, T014, T015, T016, T018, T032, T033, T034, T035, T039, T040, T041, T042, T043, T044, T045, T047, T048 | Pending |
-| SC-016 | T001, T002, T039, T040, T041, T042, T043, T047, T048 | Pending |
-| SC-017 | T038, T046, T047, T048 | Pending |
-| CL-001 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T042, T047 | Pending |
-| CL-002 | T002, T003, T004, T005, T006, T007, T008, T011, T012, T018, T026, T031, T033, T034, T036, T037, T038, T040, T042, T046, T047 | Pending |
-| CL-003 | T006, T007, T008, T009, T010, T011, T012, T020, T033, T042, T047 | Pending |
-| CL-004 | T003, T013, T014, T015, T016, T017, T018, T026, T028, T029, T032, T033, T034, T035, T038, T039, T042, T044, T045, T047, T048 | Pending |
-| CL-005 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T026, T032, T034, T039, T042, T044, T047 | Pending |
-| CL-006 | T007, T009, T010, T012, T014, T017, T018, T019, T020, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Pending |
-| CL-007 | T014, T015, T016, T021, T022, T023, T024, T025, T032, T034, T035, T037, T039, T042, T044, T045, T047 | Pending |
-| CL-008 | T003, T013, T016, T017, T026, T028, T029, T037, T038, T042, T047 | Pending |
-| CL-009 | T008, T031, T036, T036A, T037, T038, T040, T042, T046, T047, T048 | Pending |
-| CL-010 | T022, T023, T027, T028, T029, T030, T031, T035, T036, T037, T038, T041, T042, T047 | Pending |
-| CL-011 | T014, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Pending |
-| CL-012 | T001, T002, T023, T027, T028, T030, T031, T035, T036, T038, T039, T040, T041, T042, T043, T047, T048 | Pending |
-| CL-013 | T006, T007, T008, T011, T012, T031, T033, T036, T037, T038, T040, T042, T046, T047, T048 | Pending |
+| FR-001 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T042, T047 | Accepted |
+| FR-002 | T002, T003, T004, T013, T014, T015, T016, T018, T032, T039, T042, T044, T047 | Accepted |
+| FR-003 | T013, T014, T015, T016, T018, T032, T033, T034, T035, T039, T042, T044, T045, T047, T048 | Accepted |
+| FR-004 | T013, T014, T015, T016, T018, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Accepted |
+| FR-005 | T002, T003, T004, T005, T006, T007, T008, T012, T017, T018, T019, T020, T026, T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Accepted |
+| FR-006 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T012, T018, T020, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| FR-007 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T012, T018, T020, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| FR-008 | T002, T003, T004, T005, T006, T007, T008, T012, T017, T018, T019, T020, T026, T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Accepted |
+| FR-009 | T002, T003, T004, T005, T006, T007, T008, T011, T012, T018, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| FR-010 | T002, T003, T004, T007, T009, T010, T012, T020, T033, T042, T047 | Accepted |
+| FR-011 | T007, T009, T010, T012, T020, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| FR-012 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T012, T018, T020, T026, T033, T034, T042, T047 | Accepted |
+| FR-013 | T002, T003, T004, T005, T006, T007, T008, T009, T010, T011, T012, T018, T020, T026, T033, T034, T042, T047 | Accepted |
+| FR-014 | T001, T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T039, T040, T041, T042, T043, T047, T048 | Accepted |
+| FR-015 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T026, T032, T034, T039, T042, T044, T047 | Accepted |
+| FR-016 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T021, T022, T024, T026, T032, T034, T035, T039, T042, T044, T047 | Accepted |
+| FR-017 | T015, T016, T021, T022, T024, T032, T034, T035, T042, T044, T047 | Accepted |
+| FR-018 | T013, T014, T015, T016, T018, T021, T022, T024, T032, T034, T035, T039, T042, T044, T047 | Accepted |
+| FR-019 | T014, T015, T016, T021, T022, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Accepted |
+| FR-020 | T003, T013, T014, T015, T016, T017, T018, T026, T028, T029, T032, T033, T034, T035, T038, T039, T042, T044, T045, T047, T048 | Accepted |
+| FR-021 | T022, T023, T027, T028, T030, T031, T035, T036, T038, T041, T042, T047 | Accepted |
+| FR-022 | T022, T023, T027, T028, T030, T031, T035, T036, T038, T041, T042, T047 | Accepted |
+| FR-023 | T003, T013, T016, T017, T026, T028, T029, T037, T038, T042, T047 | Accepted |
+| FR-024 | T001, T002, T008, T031, T036, T036A, T037, T038, T039, T040, T041, T042, T043, T046, T047, T048 | Accepted |
+| FR-025 | T008, T031, T036, T036A, T037, T038, T040, T042, T046, T047, T048 | Accepted |
+| FR-026 | T003, T008, T013, T016, T017, T026, T028, T029, T031, T036, T036A, T037, T038, T040, T042, T046, T047 | Accepted |
+| FR-027 | T008, T023, T027, T028, T030, T031, T035, T036, T036A, T037, T038, T040, T041, T042, T046, T047 | Accepted |
+| FR-028 | T001, T002, T013, T014, T015, T016, T018, T021, T022, T023, T024, T027, T028, T030, T031, T032, T034, T035, T036, T038, T039, T040, T041, T042, T043, T044, T047, T048 | Accepted |
+| FR-029 | T013, T014, T015, T016, T018, T032, T033, T034, T035, T039, T042, T044, T045, T047, T048 | Accepted |
+| FR-030 | T001, T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T039, T040, T041, T042, T043, T047, T048 | Accepted |
+| SC-001 | T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Accepted |
+| SC-002 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| SC-003 | T007, T009, T010, T012, T020, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| SC-004 | T007, T009, T010, T012, T020, T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| SC-005 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T032, T033, T034, T035, T038, T042, T044, T045, T046, T047, T048 | Accepted |
+| SC-006 | T001, T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T039, T040, T041, T042, T043, T047, T048 | Accepted |
+| SC-007 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T021, T022, T024, T026, T032, T034, T035, T039, T042, T044, T047 | Accepted |
+| SC-008 | T015, T016, T021, T022, T024, T032, T034, T035, T042, T044, T047 | Accepted |
+| SC-009 | T022, T028, T029, T030, T031, T035, T037, T041, T042, T047 | Accepted |
+| SC-010 | T003, T013, T016, T017, T026, T028, T029, T032, T033, T034, T035, T038, T042, T044, T045, T047, T048 | Accepted |
+| SC-011 | T008, T031, T036, T037, T038, T040, T042, T046, T047, T048 | Accepted |
+| SC-012 | T008, T023, T027, T028, T030, T031, T035, T036, T037, T038, T040, T041, T042, T046, T047 | Accepted |
+| SC-013 | T032, T033, T034, T035, T042, T044, T045, T047, T048 | Accepted |
+| SC-014 | T014, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Accepted |
+| SC-015 | T001, T002, T013, T014, T015, T016, T018, T032, T033, T034, T035, T039, T040, T041, T042, T043, T044, T045, T047, T048 | Accepted |
+| SC-016 | T001, T002, T039, T040, T041, T042, T043, T047, T048 | Accepted |
+| SC-017 | T038, T046, T047, T048 | Accepted |
+| CL-001 | T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T042, T047 | Accepted |
+| CL-002 | T002, T003, T004, T005, T006, T007, T008, T011, T012, T018, T026, T031, T033, T034, T036, T037, T038, T040, T042, T046, T047 | Accepted |
+| CL-003 | T006, T007, T008, T009, T010, T011, T012, T020, T033, T042, T047 | Accepted |
+| CL-004 | T003, T013, T014, T015, T016, T017, T018, T026, T028, T029, T032, T033, T034, T035, T038, T039, T042, T044, T045, T047, T048 | Accepted |
+| CL-005 | T002, T003, T004, T005, T006, T007, T008, T012, T013, T014, T015, T016, T018, T026, T032, T034, T039, T042, T044, T047 | Accepted |
+| CL-006 | T007, T009, T010, T012, T014, T017, T018, T019, T020, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Accepted |
+| CL-007 | T014, T015, T016, T021, T022, T023, T024, T025, T032, T034, T035, T037, T039, T042, T044, T045, T047 | Accepted |
+| CL-008 | T003, T013, T016, T017, T026, T028, T029, T037, T038, T042, T047 | Accepted |
+| CL-009 | T008, T031, T036, T036A, T037, T038, T040, T042, T046, T047, T048 | Accepted |
+| CL-010 | T022, T023, T027, T028, T029, T030, T031, T035, T036, T037, T038, T041, T042, T047 | Accepted |
+| CL-011 | T014, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Accepted |
+| CL-012 | T001, T002, T023, T027, T028, T030, T031, T035, T036, T038, T039, T040, T041, T042, T043, T047, T048 | Accepted |
+| CL-013 | T006, T007, T008, T011, T012, T031, T033, T036, T037, T038, T040, T042, T046, T047, T048 | Accepted |
 
 
 ## 5. Planned Test Scenario Associations
@@ -818,21 +809,23 @@ authorization and verified Git state.
 
 | Metric | Planned | Completed |
 |---|---:|---:|
-| Work packages | 12 | 0 |
-| Implementation tasks | 48 | 0 |
-| Test groups | 16 | 0 |
-| Planned test scenarios | 172 | 0 |
-| Requirements | 60 | 0 |
+| Work packages | 12 | 11 |
+| Implementation tasks, including T036A | 49 | 48 |
+| Test groups | 16 | 16 |
+| Baseline test scenarios | 172 | 172 |
+| Design verification obligations | 12 | 12 |
+| Requirements | 60 | 60 |
 
 ## 9. Governance
 
 Specification approval: Granted.
 
-Task catalog approval: Pending.
+Task catalog approval: Granted in the final design approval and T036A
+amendment.
 
-Design readiness review: Pending.
+Design readiness review: Completed. T047 acceptance evidence is recorded.
 
-Production implementation authorization:
-Not granted.
+Production implementation authorization: Granted for Feature 002, T036A
+and T047-C01. Release integration requires separate authorization.
 
 Commercial model authorization: Pending.

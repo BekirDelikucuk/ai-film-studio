@@ -1,87 +1,77 @@
-﻿# T047 Verification Status and Feature 002 Release Readiness
+﻿# T047 Final Verification and Feature 002 Release Readiness
 
-**Status:** T047 open. T048 release integration is pending.
+**Status:** T047 accepted. T048 awaits explicit release integration authorization.
 
-## Verified implementation baseline
+## Verified baseline
 
-Implementation checkpoint 14ab0e5 is the latest change to production source
-and schema configuration.
-The existing full regression and the later final Storyboard run cover the
-applicable implementation state. The full run started before the last
-Storyboard-only test refinements, which the separate final run covers.
+Implementation and test checkpoint `bab6ee3ab4c191a19d303fc8aa4e5aef58be17d6`
+includes T036A and T047-C01. See the
+[visual envelope compatibility amendment](amendments/t047-c01-visual-envelope-v1.0.0.md)
+for the acceptance policy. The original design, archived evidence, provider
+prompt and raw provider schema are preserved.
 
 | Gate | Result | Evidence under output/phase-j |
 | --- | --- | --- |
-| Full regression | 4,270 passed, no failures, errors or skips | t036a-full-regression.xml |
-| Feature 001 subset | 3,668 passed within the full regression | t036a-full-regression.xml |
-| Final Storyboard suite | 604 passed, no failures, errors or skips | t047-final-candidate-storyboard.xml |
-| Storyboard coverage | 96.435% statements, 90.150% branches | t047-final-candidate-coverage.json |
-| Ruff lint and strict Mypy | Passed. Mypy checked 109 files. | Rechecked during final audit |
-| Ruff formatting | 278 files passed on the canonical LF snapshot of the verified code and tests | t047-final-canonical/ruff-format.log |
-| Local Draft 2020-12 | Local meta-schema and references pass. The actual T036A request, intent and evidence validate. | t036a-final-storyboard.xml and t046-recorded-voice-candidate/t036a-pilot-verification.json |
-| Historical integrity | 570 prior files, 34 research files, and the T043–T045 digest catalogs matched. Catalogs may overlap. | t047-final-integrity-audit.json |
-| Creative approval | Exact content-bound developer approval recorded. | t046-final-creative-acceptance.md |
+| Full regression | 4,278 passed, including 3,668 Feature 001 tests | t047-c01-full.xml |
+| Final Storyboard suite | 615 passed, no failures, errors or skips | t047-c01-checkpoint-storyboard.xml |
+| Storyboard coverage | 96.458% statements, 90.295% branches | t047-c01-checkpoint-coverage.json |
+| Ruff lint and strict Mypy | Passed. Mypy checked 109 source files. | Final checkpoint checks |
+| Canonical LF Ruff format | 279 files passed at the implementation checkpoint | t047-c01-canonical/ruff-format.log |
+| Schema contracts | 32 resources validated locally. Every applicable standalone contract has positive and negative evidence. | t047-c01-contract-matrix.json |
+| Historical integrity | 570 prior files and T043–T045 digest catalogs matched after correction. 34 research files passed the preceding audit. | t047-c01-integrity.json and t047-final-integrity-audit.json |
+| Creative approval | Exact T046 approval, content, manifest, manual edit replay and parent chain verified | t047-c01-integrity.json and t046-final-creative-acceptance.md |
 
-## Remaining verification obligations
+The full run started before the last verification-only additions. The final
+Storyboard execution covers those additions against the same production and
+schema implementation. The test executions are reported separately.
 
-The [T046 acceptance record](t046-final-creative-acceptance.md) completes
-all ten creative scenarios. The final requirement index in
-output/phase-j/t047-final-requirement-index.json covers 60 IDs (30 functional
-requirements, 17 success criteria and 13 clarification contracts). This
-index is an evidence inventory. Final per-requirement acceptance is pending.
+## Decision and evidence mapping
 
-The exact evidence links recorded in output/phase-j/t047-scenario-audit.json
-cover 109 of 172 baseline scenarios and 8 of 12 design resolution
-obligations. The remaining 63 baseline and 4 resolution entries require
-case-level confirmation or additional verification. Specifically, positive
-and negative instance/runtime agreement across every applicable schema
-(TS-002-04/07) has not been demonstrated exhaustively by the meta-schema
-run or the verified end-to-end fixtures. The job history capacity boundary
-now has an executed case in t047-job-capacity.xml. Complete CLI scenario
-coverage (TS-014) remains under review.
+Accepted 30 functional requirements, 17 success criteria and 13 clarification
+contracts. Verified 172 baseline scenarios, 12 design verification obligations,
+10 applicable architecture decisions and nine design resolutions. The
+acceptance JSON links obligations to the scenario catalog with actual test
+cases, historical hardware evidence or manual review. It includes the
+T036A and T047-C01 supplements and hashes of the quality evidence.
 
-### Confirmed visual envelope mismatch
+- `output/phase-j/t047-c01-final-acceptance.json`
+- `output/phase-j/t047-c01-scenario-audit.json`
+- `output/phase-j/t047-c01-contract-matrix.json`
 
-The persisted visual group contains only `results` and passes the
-`VisualGroup` runtime model. The approved `visual-enrichment.schema.json`
-requires `schema_version`. Adding `schema_version: "1.0"` makes the envelope
-schema-valid, and the current runtime rejects it as an extra field. This
-was reproduced against the actual archived visual-shot-001 artifact.
-The persisted-schema audit compares 22 document cases, including this
-bidirectional mismatch. See output/phase-j/t047-persisted-schema-audit.json.
+The persisted envelope discrepancy is resolved. Legacy visual groups are
+verified with their original results-only shape, key and content hash. New
+groups write schema_version 1.0 under visual algorithm identity 1.1.
+A new job does not select a legacy cache entry for the new key. Recovery
+can carry forward a legacy accepted reference when the exact legacy intent
+and all its evidence match. The archive test verifies those behaviors and
+rejects tampered content, duplicate keys and unsupported envelope algorithms.
+The production provider proposal contract is unchanged.
 
-Resolve the persisted visual contract with an explicitly reviewed
-compatibility policy. Adding a field to accepted stage content changes its
-canonical hash and can affect stage and cache reuse. Preserve archived
-documents and hashes while separately specifying the legacy read and new
-write behavior. The creative approval remains bound to the unchanged
-creative content and its independently verified manual source chain.
+Structural schema tests and runtime checks are separate. Duplicate JSON keys,
+strict native integer types, ordered relationships, speaker eligibility,
+content identity, capacity, and other cross-document invariants are verified
+at the runtime boundary. The contract matrix records representative positive
+and negative instance results. Meta-schema validity alone is insufficient.
 
-T036A adds separate reconstruction, approval isolation, concurrent write,
-idempotency, interrupted publication and tampered-evidence coverage. The
-final Storyboard report contains the successful narrative edit test
-parameterizations for normal publication, reservation failure, child
-publication interruption and finalization failure. The actual pilot was
-verified and replayed using its operation ID.
+## Limitations
 
-## Limitations and release readiness
+The corrected pilot required manual narrative editing. The current local
+model does not guarantee autonomous continuity. Narrative State Tracking
+and automated semantic continuity enforcement remain a separate future scope.
+Actual image generation, speech synthesis and AI film rendering belong to
+subsequent features. Commercial model use requires separate authorization
+and license review. GPU workloads are sequential. Cooperative resource
+ownership depends on participating clients, and uncertain state requires
+operator-assisted recovery. Disconnected execution was verified by
+connectivity sampling.
 
-The corrected pilot required manual narrative editing. Autonomous narrative
-continuity is not guaranteed by the local model. Narrative State Tracking
-and automated semantic continuity enforcement require a separate future
-specification. Actual image generation, speech synthesis and AI film
-rendering belong to subsequent features. Commercial model usage requires
-separate authorization and license review. GPU work remains sequential.
-Application locks coordinate participating clients, and operator-assisted
-recovery is required when provider ownership is uncertain. The offline
-acceptance recorded connectivity samples.
+## Release integration authorization
 
-47 of 49 tasks are complete, including T036A and T046. T047 and T048 remain
-open. Candidate tag after acceptance and authorized integration:
-v0.2.0-storyboard-engine. No Feature 002 tag has been created.
+48 of 49 tasks are complete, including T036A and T046. T047-C01 is counted
+within T047. Proposed Feature 002 release tag: `v0.2.0-storyboard-engine`.
 
-After T047 closes, obtain explicit approval naming the exact accepted
-feature-branch commit and authorizing T048 integration. Verify main and the
-Feature 001 tag, confirm the integration commit and clean tracked state,
-integrate only the accepted commit, then verify the resulting Git state and
-perform the authorized release tag and release evidence steps.
+For T048, request explicit approval of the exact accepted feature-branch
+commit, its integration into main, and creation of the proposed tag.
+After authorization, verify the ref baselines and tracked state, integrate
+the accepted commit, validate the integrated state and record release
+evidence. No integration or release tag has been performed.
