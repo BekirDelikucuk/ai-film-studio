@@ -102,3 +102,41 @@ def test_resume_rejects_a_changed_saved_brief(tmp_path: Path) -> None:
     with pytest.raises(PersistenceError, match="saved brief identity"):
         jobs.resume(execution.job_id)
     assert jobs.read_history(execution.job_id) == history
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("job_id", "job-" + "f" * 32, "incompatible brief snapshot"),
+        ("brief_reference", ".storyboard/elsewhere/brief.json", "incompatible brief snapshot"),
+        ("execution_scope", ".storyboard/elsewhere/execution.json", "outside its authorized scope"),
+    ],
+)
+def test_job_history_rejects_rebound_references(
+    tmp_path: Path, field: str, value: str, message: str
+) -> None:
+    jobs = repo(tmp_path)
+    execution = jobs.create(brief())
+    history = jobs.read_history(execution.job_id).model_dump(mode="json")
+    if field == "execution_scope":
+        history["executions"][0]["record_reference"] = value
+    else:
+        history[field] = value
+    ProjectStorage(tmp_path).replace_json(
+        f".storyboard/jobs/{execution.job_id}/history.json", history
+    )
+
+    with pytest.raises(PersistenceError, match=message):
+        jobs.read_history(execution.job_id)
+    assert jobs.read_execution(execution.execution_id) == execution
+
+
+def test_execution_record_must_match_its_storage_identity(tmp_path: Path) -> None:
+    jobs = repo(tmp_path)
+    execution = jobs.create(brief())
+    reference = jobs.read_history(execution.job_id).executions[0].record_reference
+    copied = execution.model_copy(update={"execution_id": "exec-" + "f" * 32})
+    ProjectStorage(tmp_path).replace_json(reference, copied)
+
+    with pytest.raises(PersistenceError, match="does not match its reference"):
+        jobs.read_execution(execution.execution_id)

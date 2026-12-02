@@ -8,6 +8,7 @@ import pytest
 
 from ai_film_studio.storyboard.application.content_identity import content_sha256
 from ai_film_studio.storyboard.application.operational_records import (
+    CacheIndex,
     GenerationAttempt,
     GenerationIdentity,
     GenerationProvenance,
@@ -144,6 +145,14 @@ def test_stage_rejects_mismatched_provenance_before_publication(tmp_path: Path) 
     assert list(tmp_path.iterdir()) == []
 
 
+def test_provider_stage_cannot_publish_without_an_accepted_attempt(tmp_path: Path) -> None:
+    repo = repository(tmp_path)
+    document = brief()
+    with pytest.raises(PersistenceError, match="stage generation mode"):
+        repo.publish_stage(StageKind.STORY_OUTLINE, document, provenance(document))
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_attempt_preserves_bounded_rejected_bytes_and_truncation(tmp_path: Path) -> None:
     repo = repository(tmp_path)
     attempt = GenerationAttempt.model_validate(
@@ -175,6 +184,8 @@ def test_attempt_preserves_bounded_rejected_bytes_and_truncation(tmp_path: Path)
     persisted = repo.record_attempt(attempt, diagnostic=b"x" * 3000)
     assert persisted.diagnostic_truncated
     assert ProjectStorage(tmp_path).read_bytes(persisted.diagnostic_reference) == b"x" * 2048
+    with pytest.raises(PersistenceError, match="requires its bounded evidence bytes"):
+        repo.record_attempt(persisted)
     with pytest.raises(ProtectedOutputError):
         repo.record_attempt(attempt, diagnostic=b"y" * 3000)
 
@@ -222,6 +233,24 @@ def test_cache_cold_warm_invalidation_and_no_cache(tmp_path: Path) -> None:
     assert index.lookup(intent, EpisodeBrief).content == doc
 
 
+def test_cache_cannot_index_correct_hash_with_incompatible_provenance(tmp_path: Path) -> None:
+    index = cache(tmp_path)
+    intent = cache_intent()
+    document = brief()
+    metadata = provenance(document).model_copy(
+        update={
+            "generation_key_sha256": intent.generation_key(),
+            "input_content_sha256": "f" * 64,
+        }
+    )
+    stages = repository(tmp_path)
+    accepted = stages.publish_stage(StageKind.EPISODE_BRIEF, document, metadata)
+    with pytest.raises(PersistenceError, match="does not match the requested intent"):
+        index.store(intent, accepted, EpisodeBrief)
+    assert index.lookup(intent, EpisodeBrief) is None
+    assert stages.read_stage(accepted, StageKind.EPISODE_BRIEF, EpisodeBrief) == document
+
+
 def test_cache_quarantines_bad_index_without_touching_revision(tmp_path: Path) -> None:
     index = cache(tmp_path)
     intent = cache_intent()
@@ -239,6 +268,38 @@ def test_cache_quarantines_bad_index_without_touching_revision(tmp_path: Path) -
     assert list((tmp_path / ".storyboard" / "quarantine").glob("cache-*.json"))
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("generation_key_sha256", "f" * 64),
+        ("artifact_reference", "creative/revision.json"),
+        ("artifact_reference", f".storyboard/elsewhere/{EXECUTION}/brief/stage-artifact.json"),
+        ("artifact_reference", f".storyboard/stages/{EXECUTION}/brief/content.json"),
+        ("provenance_reference", ".storyboard/provenance/alternate.json"),
+        ("accepted_request_sha256", "f" * 64),
+    ],
+)
+def test_cache_rejects_valid_index_with_incompatible_evidence(
+    tmp_path: Path, field: str, value: str
+) -> None:
+    index = cache(tmp_path)
+    intent = cache_intent()
+    document = brief()
+    metadata = provenance(document).model_copy(
+        update={"generation_key_sha256": intent.generation_key()}
+    )
+    stages = repository(tmp_path)
+    accepted = stages.publish_stage(StageKind.EPISODE_BRIEF, document, metadata)
+    stored = index.store(intent, accepted, EpisodeBrief)
+    incompatible = CacheIndex.model_validate({**stored.model_dump(), field: value})
+    reference = f".storyboard/cache/{intent.generation_key()}.json"
+    ProjectStorage(tmp_path).replace_json(reference, incompatible)
+
+    assert index.lookup(intent, EpisodeBrief) is None
+    assert len(list((tmp_path / ".storyboard" / "quarantine").glob("cache-*.json"))) == 1
+    assert stages.read_stage(accepted, StageKind.EPISODE_BRIEF, EpisodeBrief) == document
+
+
 def test_accepted_index_can_reuse_original_execution_evidence(tmp_path: Path) -> None:
     module = import_module("ai_film_studio.storyboard.infrastructure.revision_repository")
     stages = repository(tmp_path)
@@ -253,6 +314,25 @@ def test_accepted_index_can_reuse_original_execution_evidence(tmp_path: Path) ->
     assert index.recover(resumed, "brief", intent, EpisodeBrief).content == doc
     changed = cache_intent(algorithm_version="1.1")
     assert index.recover(resumed, "brief", changed, EpisodeBrief) is None
+    other_doc = brief("Another pilot")
+    other_metadata = provenance(other_doc).model_copy(
+        update={
+            "execution_id": "exec-" + "f" * 32,
+            "generation_key_sha256": intent.generation_key(),
+        }
+    )
+    other = stages.publish_stage(StageKind.EPISODE_BRIEF, other_doc, other_metadata)
+    with pytest.raises(ProtectedOutputError, match="already bound"):
+        index.record(resumed, other, intent, EpisodeBrief)
+    assert index.recover(resumed, "brief", intent, EpisodeBrief).content == doc
+
+    original = index.read(resumed)
+    reference = f".storyboard/executions/{resumed}/accepted-stages.json"
+    ProjectStorage(tmp_path).replace_json(
+        reference, original.model_copy(update={"execution_id": EXECUTION})
+    )
+    with pytest.raises(PersistenceError, match="belongs to a different execution"):
+        index.read(resumed)
 
 
 @pytest.mark.parametrize("boundary", ["content.json", "brief.json", "stage-artifact.json"])

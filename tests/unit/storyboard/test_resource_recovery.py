@@ -7,7 +7,9 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
+from pydantic import ValidationError
 
+from ai_film_studio.storyboard.application.operational_records import ResourceRecovery
 from ai_film_studio.storyboard.application.provider_ports import LoadedModel, ModelIdentity
 from ai_film_studio.storyboard.config import StoryboardSettings
 from ai_film_studio.storyboard.domain.errors import ProviderStateUncertain, ProviderUnavailable
@@ -74,6 +76,27 @@ def test_requires_both_operator_assertions(tmp_path: Path, uncertain) -> None:
     assert read_shared_json(tmp_path, "uncertainty.json") is not None
 
 
+def test_recovery_without_a_session_does_not_contact_provider(tmp_path: Path) -> None:
+    fake = AsyncMock()
+    with pytest.raises(ProviderStateUncertain) as caught:
+        recover(tmp_path, fake)
+    assert "requires the prior active session" in str(caught.value.__cause__)
+    fake.discover_model.assert_not_awaited()
+
+
+def test_recovery_rejects_mismatched_saved_model_before_provider_lookup(
+    tmp_path: Path, uncertain
+) -> None:
+    prior = read_shared_json(tmp_path, "active-session.json")
+    assert isinstance(prior, dict)
+    replace_shared_json(tmp_path, "active-session.json", {**prior, "model_digest": "f" * 64})
+
+    with pytest.raises(ProviderStateUncertain) as caught:
+        recover(tmp_path, uncertain)
+    assert "Current configuration does not match" in str(caught.value.__cause__)
+    uncertain.discover_model.assert_not_awaited()
+
+
 def test_success_archives_prior_state_before_unblocking(tmp_path: Path, uncertain) -> None:
     evidence = recover(tmp_path, uncertain)
     assert evidence["outcome"] == "resolved"
@@ -83,6 +106,13 @@ def test_success_archives_prior_state_before_unblocking(tmp_path: Path, uncertai
     assert list(tmp_path.glob("prior-uncertainty-*.json"))
     assert read_shared_json(tmp_path, "uncertainty.json") is None
     uncertain.unload_model.assert_not_awaited()
+    for inconsistent in ({"loaded_models_count": 1}, {"observed_model_digest": "f" * 64}):
+        with pytest.raises(ValidationError, match="matching model identity and zero residency"):
+            ResourceRecovery.model_validate({**evidence, **inconsistent})
+    with pytest.raises(ProviderStateUncertain) as caught:
+        recover(tmp_path, uncertain)
+    assert "no unresolved model session" in str(caught.value.__cause__)
+    uncertain.discover_model.assert_awaited_once()
 
 
 @pytest.mark.parametrize("issue", ["unavailable", "loaded", "mismatch"])

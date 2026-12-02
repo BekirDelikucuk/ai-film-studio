@@ -213,6 +213,51 @@ def test_wrong_request_identity_never_dispatches(tmp_path: Path) -> None:
     fake.generate.assert_not_awaited()
 
 
+def test_discovered_digest_must_match_before_residency_check(tmp_path: Path) -> None:
+    fake = provider()
+    fake.discover_model.return_value = MODEL.model_copy(update={"model_digest": "f" * 64})
+
+    async def run() -> None:
+        with pytest.raises(ModelIdentityMismatch, match="Discovered model"):
+            async with open_session(tmp_path, fake):
+                pytest.fail("A mismatched model was accepted.")
+
+    asyncio.run(run())
+    fake.list_loaded_models.assert_not_awaited()
+    assert read_shared_json(tmp_path, "active-session.json") is None
+
+
+def test_released_session_cannot_dispatch_again(tmp_path: Path) -> None:
+    fake = provider()
+
+    async def run() -> None:
+        async with open_session(tmp_path, fake) as session:
+            await session.close()
+            with pytest.raises(ProviderStateUncertain, match="cannot dispatch"):
+                await session.dispatch(request(), attempt_id=ATTEMPT)
+
+    asyncio.run(run())
+    fake.generate.assert_not_awaited()
+    assert read_shared_json(tmp_path, "uncertainty.json") is None
+
+
+def test_well_formed_abandoned_session_blocks_new_ownership(tmp_path: Path) -> None:
+    fake = provider()
+
+    async def run() -> None:
+        async with open_session(tmp_path, fake):
+            active = read_shared_json(tmp_path, "active-session.json")
+        assert isinstance(active, dict)
+        replace_shared_json(tmp_path, "active-session.json", active)
+        fake.reset_mock()
+        with pytest.raises(ProviderStateUncertain, match="requires explicit recovery"):
+            async with open_session(tmp_path, fake):
+                pytest.fail("An abandoned session was accepted.")
+
+    asyncio.run(run())
+    fake.discover_model.assert_not_awaited()
+
+
 @pytest.mark.parametrize(
     "change",
     [

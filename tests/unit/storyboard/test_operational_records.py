@@ -140,6 +140,41 @@ def test_attempt_records_preserve_only_observed_metrics_and_bound_diagnostics() 
         )
 
 
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"prior_execution_id": "exec-" + "a" * 32}, "Invalid execution chronology"),
+        ({"updated_at": "2026-12-02T11:59:59Z"}, "Invalid execution chronology"),
+        ({"accepted_stage_ids": ["outline", "outline"]}, "stage identities must be unique"),
+        ({"attempt_ids": ["attempt-" + "a" * 32] * 2}, "Attempt identities must be unique"),
+        ({"committed_revision_id": None}, "require a committed revision"),
+        ({"resource_state": "uncertain"}, "resolved resources"),
+    ],
+)
+def test_completed_job_rejects_inconsistent_execution_evidence(
+    change: dict[str, object], message: str
+) -> None:
+    payload = {
+        "schema_version": "1.0",
+        "job_id": "job-" + "a" * 32,
+        "episode_id": "episode",
+        "execution_id": "exec-" + "a" * 32,
+        "prior_execution_id": None,
+        "brief_content_sha256": "a" * 64,
+        "status": "completed",
+        "accepted_stage_ids": ["outline"],
+        "attempt_ids": ["attempt-" + "a" * 32],
+        "resource_state": "released",
+        "created_at": "2026-12-02T12:00:00Z",
+        "updated_at": "2026-12-02T12:00:01Z",
+        "error": None,
+        "committed_revision_id": "rev-" + "a" * 32,
+    }
+    assert models().GenerationJob.model_validate(payload).committed_revision_id
+    with pytest.raises(ValidationError, match=message):
+        models().GenerationJob.model_validate({**payload, **change})
+
+
 def test_history_rejects_incorrect_latest_identity() -> None:
     execution_id = "exec-" + "a" * 32
     payload = {

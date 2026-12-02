@@ -243,6 +243,13 @@ def test_approval_is_explicit_immutable_and_does_not_transfer(tmp_path: Path) ->
         )
     with pytest.raises(ProtectedOutputError):
         approvals.approve(revision.revision_id, expected_content_sha256="f" * 64, confirm=True)
+    with pytest.raises(CreativeValidationError, match="note exceeds"):
+        approvals.approve(
+            revision.revision_id,
+            expected_content_sha256=revision.content_sha256,
+            confirm=True,
+            note="x" * 1001,
+        )
     approved = approvals.approve(
         revision.revision_id,
         expected_content_sha256=revision.content_sha256,
@@ -266,13 +273,42 @@ def test_approval_is_explicit_immutable_and_does_not_transfer(tmp_path: Path) ->
             note="Different.",
         )
     editor = editor_module.RevisionEditor(storage, coordinator)
+    document = storage.read_json(revision.content_reference)
+    for payload, message in (
+        ({**document, "title": "Changed title"}, "may only change shot visuals"),
+        (
+            {**document, "shots": [{**document["shots"][0], "shot_id": "another-shot"}]},
+            "preserve shot identities",
+        ),
+    ):
+        with pytest.raises(CreativeValidationError, match=message):
+            editor.edit(
+                revision.revision_id, payload, expected_content_sha256=revision.content_sha256
+            )
     child = editor.edit(
         revision.revision_id,
-        storage.read_json(revision.content_reference),
+        document,
         expected_content_sha256=revision.content_sha256,
     )
     assert approvals.status(revision.revision_id) == approved
     assert approvals.status(child.revision_id) is None
+    approval_reference = f"creative/approvals/{approved.approval_id}.json"
+    approval_path = storage.resolve(approval_reference)
+    original_bytes = approval_path.read_bytes()
+    original = approved.model_dump(mode="json")
+    for corrupt_record, message in (
+        ([], "must be a JSON object"),
+        ({**original, "approval_id": "approval-" + "f" * 32}, "inconsistent"),
+        ({**original, "episode_id": "another-episode"}, "inconsistent"),
+        ({**original, "content_sha256": "f" * 64}, "inconsistent"),
+        ({**original, "content_sha256": "bad"}, "Could not verify"),
+    ):
+        approval_path.write_text(json.dumps(corrupt_record), encoding="utf-8")
+        with pytest.raises(PersistenceError, match=message):
+            approvals.status(revision.revision_id)
+    approval_path.write_bytes(original_bytes)
+    storage.publish_json("creative/approvals/readme.json", {})
+    assert approvals.status(revision.revision_id) == approved
     manifest = storage.read_json(f"creative/revisions/{child.revision_id}/sources.json")
     corrupt = storage.resolve(manifest["sources"][0]["document_reference"])
     corrupt.write_bytes(b"{}")
@@ -317,13 +353,21 @@ def test_storyboard_cli_uses_real_local_stores_with_a_fake_provider(
         return json.loads(capsys.readouterr().out)
 
     assert command("validate", "brief.json")["valid"]
+    assert command("validate", str(project / "brief.json"))["type"] == "EpisodeBrief"
     generated = command("generate", "brief.json")
     revision = generated["revision"]
     revision_id = revision["revision_id"]
     expected = ["--expected-content-sha256", revision["content_sha256"]]
     assert command("validate", revision["content_reference"])["valid"]
-    assert command("inspect", revision_id)["approval"] is None
+    inspected = command("inspect", revision_id)
+    assert inspected["approval"] is None
+    for source in inspected["sources"]["sources"]:
+        assert command("validate", source["document_reference"])["valid"]
+    job = generated["job"]
+    assert command("inspect", job["job_id"])["execution"]["execution_id"] == job["execution_id"]
+    assert command("inspect", job["execution_id"])["committed_revision_id"] == revision_id
     assert command("approve", revision_id, *expected, "--confirm")["revision_id"] == revision_id
+    assert command("inspect", revision_id)["approval"]["revision_id"] == revision_id
     edited = command("edit", revision_id, revision["content_reference"], *expected)
     assert edited["parent_revision_id"] == revision_id
     regenerated = command("regenerate-shot", revision_id, "shot-001", *expected)
@@ -331,6 +375,11 @@ def test_storyboard_cli_uses_real_local_stores_with_a_fake_provider(
     assert run_cli(["storyboard", "resume", generated["job"]["job_id"], *root]) == 4
     capsys.readouterr()
     assert run_cli(["storyboard", "recover-resources"]) == 2
+    capsys.readouterr()
+    assert run_cli(["storyboard", "inspect", "unknown", *root]) == 2
+    assert run_cli(["storyboard", "validate", str(tmp_path / "outside.json"), *root]) == 2
+    (project / "unsupported.json").write_text("{}", encoding="utf-8")
+    assert run_cli(["storyboard", "validate", "unsupported.json", *root]) == 2
     assert fake.generate.await_count == 5
 
 

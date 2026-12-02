@@ -85,6 +85,21 @@ def test_plan_rejects_noncontiguous_scenes() -> None:
         )
 
 
+def test_plan_rejects_reused_speech_identity_across_shots() -> None:
+    line = {
+        "speech_id": "line",
+        "kind": "narration",
+        "source": "voiceover",
+        "speaker_id": None,
+        "text": "Over.",
+    }
+    with pytest.raises(ValidationError, match="duplicate speech identifiers"):
+        plan(
+            shot(duration_frames=60, speech=[line]),
+            shot(shot_id="shot-002", duration_frames=60, speech=[line]),
+        )
+
+
 @pytest.mark.parametrize("motion", list(CameraMotion))
 def test_visual_uses_renderer_camera_motion(motion: CameraMotion) -> None:
     item = models().VisualEnrichment.model_validate(
@@ -144,16 +159,35 @@ def test_validate_scene_allocation(duplicate: bool) -> None:
         assert models().SceneAllocation.model_validate(payload).scenes[0].beat_ids == ("signal",)
 
 
+@pytest.mark.parametrize("field", ["beat_ids", "character_ids"])
+def test_allocation_rejects_repeated_inventory_references(field: str) -> None:
+    scene = {
+        "scene_id": "scene-001",
+        "beat_ids": ["signal"],
+        "location_id": "station",
+        "character_ids": [],
+        "scene_purpose": "Introduce the radio signal.",
+        field: ["repeated", "repeated"],
+    }
+    with pytest.raises(ValidationError, match=f"{field} contains duplicate"):
+        models().AllocatedScene.model_validate(scene)
+
+
 @pytest.mark.parametrize(
-    ("change", "error"),
+    ("change", "brief_change", "error"),
     [
-        ({}, None),
-        ({"scene_id": "other"}, "scenes in order"),
-        ({"location_id": "other"}, "location must match"),
-        ({"character_ids": ["other"]}, "outside its scene"),
+        ({}, {}, None),
+        ({"scene_id": "other"}, {}, "scenes in order"),
+        ({"location_id": "other"}, {}, "location must match"),
+        ({"character_ids": ["other"]}, {}, "outside its scene"),
+        ({}, {"episode_id": "other"}, "episode IDs must match"),
+        ({}, {"target_shot_count": 2}, "Shot count must match"),
+        ({}, {"target_duration_frames": 240}, "Total duration must match"),
     ],
 )
-def test_shot_plan_references(change: dict[str, object], error: str | None) -> None:
+def test_shot_plan_references(
+    change: dict[str, object], brief_change: dict[str, object], error: str | None
+) -> None:
     brief = EpisodeBrief(
         schema_version="1.0",
         episode_id="pilot",
@@ -184,6 +218,7 @@ def test_shot_plan_references(change: dict[str, object], error: str | None) -> N
             ],
         }
     )
+    brief = EpisodeBrief.model_validate({**brief.model_dump(), **brief_change})
     result = plan(shot(**change))
     if error is None:
         result.validate_references(brief, screenplay)

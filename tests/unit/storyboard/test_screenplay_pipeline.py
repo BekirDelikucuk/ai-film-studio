@@ -194,9 +194,44 @@ def test_unschedulable_speech_is_rejected_before_group_acceptance() -> None:
     assert all(shot.speech[0].text == "A signal." for shot in result.plan.shots)
 
 
-def test_visual_pipeline_rejects_cross_group_duplicates_before_acceptance() -> None:
-    from ai_film_studio.storyboard.domain.errors import CreativeValidationError
+@pytest.mark.parametrize(
+    ("proposal", "message"),
+    [
+        ({"shots": []}, "must contain only results"),
+        ({"results": {}}, "requested shot count"),
+        ({"results": []}, "requested shot count"),
+        ({"results": [None]}, "cannot change authoritative shot metadata"),
+        ({"results": [{"shot_id": "shot-002"}]}, "cannot change authoritative shot metadata"),
+    ],
+)
+def test_visual_mapping_rejects_invalid_provider_shape(proposal: object, message: str) -> None:
+    visual = import_module("ai_film_studio.storyboard.application.visual_pipeline")
 
+    with pytest.raises(CreativeValidationError, match=message):
+        visual.map_visual_group(proposal, ("shot-001",), set())
+
+
+def test_cached_visual_group_cannot_change_shot_identity() -> None:
+    visual = import_module("ai_film_studio.storyboard.application.visual_pipeline")
+    group = visual.map_visual_group(
+        {
+            "results": [
+                {
+                    "composition": "Wide shot",
+                    "visual_prompt": "A remote radio hut under storm clouds and a bright moon.",
+                    "camera_motion": "static",
+                }
+            ]
+        },
+        ("shot-001",),
+        set(),
+    )
+
+    with pytest.raises(CreativeValidationError, match="ordered shot group"):
+        visual.validate_distinct_prompts(group, ("shot-002",), set())
+
+
+def test_visual_pipeline_rejects_cross_group_duplicates_before_acceptance() -> None:
     screenplay = import_module("ai_film_studio.storyboard.application.screenplay_pipeline")
     visual = import_module("ai_film_studio.storyboard.application.visual_pipeline")
     source = outline_fixture()
