@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/generation-job.schema.json",
+  "title": "GenerationJob",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^job-[a-f0-9]{32}$"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "execution_id": {
+      "type": "string",
+      "pattern": "^exec-[a-f0-9]{32}$"
+    },
+    "prior_execution_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^exec-[a-f0-9]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "brief_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "validating",
+        "generating",
+        "assembling",
+        "verifying",
+        "completed",
+        "failed",
+        "cancelled",
+        "resource_blocked"
+      ]
+    },
+    "accepted_stage_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "attempt_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^attempt-[a-f0-9]{32}$"
+      },
+      "minItems": 0,
+      "maxItems": 1024,
+      "uniqueItems": true
+    },
+    "resource_state": {
+      "type": "string",
+      "enum": [
+        "not_acquired",
+        "owned",
+        "released",
+        "uncertain"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "pattern": "\\S"
+            },
+            "stage_id": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "provider_state_uncertain": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "category",
+            "message",
+            "stage_id",
+            "provider_state_uncertain"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "committed_revision_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^rev-[a-f0-9]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "job_id",
+    "episode_id",
+    "execution_id",
+    "prior_execution_id",
+    "brief_content_sha256",
+    "status",
+    "accepted_stage_ids",
+    "attempt_ids",
+    "resource_state",
+    "created_at",
+    "updated_at",
+    "error",
+    "committed_revision_id"
+  ],
+  "additionalProperties": false
+}

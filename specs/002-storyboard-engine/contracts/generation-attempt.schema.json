@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/generation-attempt.schema.json",
+  "title": "GenerationAttempt",
+  "type": "object",
+  "properties": {
+    "attempt_id": {
+      "type": "string",
+      "pattern": "^attempt-[a-f0-9]{32}$"
+    },
+    "execution_id": {
+      "type": "string",
+      "pattern": "^exec-[a-f0-9]{32}$"
+    },
+    "stage_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "attempt_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "rejected",
+        "transport_failure",
+        "timeout",
+        "cancelled",
+        "protocol_failure",
+        "response_too_large"
+      ]
+    },
+    "effective_options": {
+      "$ref": "generation-options.schema.json"
+    },
+    "response_sha256": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "response_byte_count": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048577
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "validation_errors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048,
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "maxItems": 32
+    },
+    "provider_metrics": {
+      "type": "object",
+      "properties": {
+        "total_duration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000000
+        },
+        "load_duration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000000
+        },
+        "prompt_eval_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "prompt_eval_duration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000000
+        },
+        "eval_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "eval_duration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000000
+        },
+        "done_reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "wall_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "provider_state_uncertain": {
+      "type": "boolean"
+    },
+    "request_identity_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "diagnostic_reference": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "diagnostic_truncated": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "attempt_id",
+    "execution_id",
+    "stage_id",
+    "attempt_number",
+    "started_at",
+    "completed_at",
+    "outcome",
+    "effective_options",
+    "response_sha256",
+    "response_byte_count",
+    "validation_errors",
+    "provider_metrics",
+    "provider_state_uncertain",
+    "request_identity_sha256",
+    "diagnostic_reference",
+    "diagnostic_truncated"
+  ],
+  "additionalProperties": false
+}

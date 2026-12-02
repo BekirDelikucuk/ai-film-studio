@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/provider-outline.schema.json",
+  "title": "ProviderOutlineProposal",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "logline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "\\S"
+    },
+    "synopsis": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "pattern": "\\S"
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "appearance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          },
+          "wardrobe": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 240
+          },
+          "personality": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 240
+          },
+          "motivation": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "name",
+          "appearance",
+          "wardrobe",
+          "personality",
+          "motivation"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          },
+          "visual_details": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          },
+          "lighting": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 240
+          },
+          "atmosphere": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "visual_details",
+          "lighting",
+          "atmosphere"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "story_beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "beginning",
+              "development",
+              "climax",
+              "resolution",
+              "cliffhanger"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "phase",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "title",
+    "logline",
+    "synopsis",
+    "characters",
+    "locations",
+    "story_beats"
+  ],
+  "additionalProperties": false
+}

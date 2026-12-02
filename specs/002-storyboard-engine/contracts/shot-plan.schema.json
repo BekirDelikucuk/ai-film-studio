@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/shot-plan.schema.json",
+  "title": "ShotPlan",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "brief_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "screenplay_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "planner_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/PlannedShot"
+      },
+      "minItems": 1,
+      "maxItems": 24
+    },
+    "total_duration_frames": {
+      "type": "integer",
+      "minimum": 120,
+      "maximum": 2880
+    }
+  },
+  "required": [
+    "schema_version",
+    "episode_id",
+    "brief_content_sha256",
+    "screenplay_content_sha256",
+    "planner_version",
+    "shots",
+    "total_duration_frames"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/story-outline.schema.json",
+  "title": "StoryOutline",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "language": {
+      "$ref": "common.schema.json#/$defs/Language"
+    },
+    "logline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "\\S"
+    },
+    "synopsis": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "pattern": "\\S"
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/CharacterProfile"
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/LocationProfile"
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "story_beats": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/StoryBeat"
+      },
+      "minItems": 1,
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "schema_version",
+    "episode_id",
+    "title",
+    "language",
+    "logline",
+    "synopsis",
+    "characters",
+    "locations",
+    "story_beats"
+  ],
+  "additionalProperties": false
+}

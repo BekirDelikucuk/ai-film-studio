@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/job-history.schema.json",
+  "title": "JobHistory",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^job-[a-f0-9]{32}$"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "brief_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "brief_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+    },
+    "executions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "execution_id": {
+            "type": "string",
+            "pattern": "^exec-[a-f0-9]{32}$"
+          },
+          "record_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+          }
+        },
+        "required": [
+          "execution_id",
+          "record_reference"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "latest_execution_id": {
+      "type": "string",
+      "pattern": "^exec-[a-f0-9]{32}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "schema_version",
+    "job_id",
+    "episode_id",
+    "brief_content_sha256",
+    "brief_reference",
+    "executions",
+    "latest_execution_id",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false
+}

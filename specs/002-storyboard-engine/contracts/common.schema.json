@@ -1,0 +1,438 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/common.schema.json",
+  "title": "Storyboard Common Definitions",
+  "$defs": {
+    "SchemaVersion": {
+      "const": "1.0"
+    },
+    "Language": {
+      "const": "en"
+    },
+    "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "Sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "CameraMotion": {
+      "type": "string",
+      "enum": [
+        "static",
+        "zoom_in",
+        "zoom_out",
+        "pan_left",
+        "pan_right"
+      ]
+    },
+    "SpeechKind": {
+      "type": "string",
+      "enum": [
+        "dialogue",
+        "narration"
+      ]
+    },
+    "SpeechSource": {
+      "type": "string",
+      "enum": [
+        "live_character",
+        "offscreen_character",
+        "screen_voice",
+        "radio_voice",
+        "voiceover"
+      ]
+    },
+    "StoryPhase": {
+      "type": "string",
+      "enum": [
+        "beginning",
+        "development",
+        "climax",
+        "resolution",
+        "cliffhanger"
+      ]
+    },
+    "CharacterProfile": {
+      "type": "object",
+      "properties": {
+        "character_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "appearance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "wardrobe": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "personality": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "motivation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "character_id",
+        "name",
+        "appearance",
+        "wardrobe",
+        "personality",
+        "motivation"
+      ],
+      "additionalProperties": false
+    },
+    "LocationProfile": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "visual_details": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "lighting": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "atmosphere": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "location_id",
+        "name",
+        "description",
+        "visual_details",
+        "lighting",
+        "atmosphere"
+      ],
+      "additionalProperties": false
+    },
+    "StoryBeat": {
+      "type": "object",
+      "properties": {
+        "beat_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "phase": {
+          "$ref": "common.schema.json#/$defs/StoryPhase"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "beat_id",
+        "phase",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "SpeechItem": {
+      "type": "object",
+      "properties": {
+        "speech_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "kind": {
+          "$ref": "common.schema.json#/$defs/SpeechKind"
+        },
+        "speaker_id": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "common.schema.json#/$defs/SpeechSource"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "speech_id",
+        "kind",
+        "speaker_id",
+        "source",
+        "text"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "narration"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "speaker_id": {
+                "type": "null"
+              },
+              "source": {
+                "const": "voiceover"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "speaker_id": {
+                "$ref": "common.schema.json#/$defs/Identifier"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ScreenplayScene": {
+      "type": "object",
+      "properties": {
+        "scene_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "beat_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "location_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "character_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "pattern": "\\S"
+        },
+        "emotional_state": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "speech": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/SpeechItem"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "scene_id",
+        "beat_ids",
+        "location_id",
+        "character_ids",
+        "action",
+        "emotional_state",
+        "speech"
+      ],
+      "additionalProperties": false
+    },
+    "PlannedShot": {
+      "type": "object",
+      "properties": {
+        "shot_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "scene_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "location_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "character_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 2880
+        },
+        "speech": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/SpeechItem"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "shot_id",
+        "scene_id",
+        "location_id",
+        "character_ids",
+        "duration_frames",
+        "speech"
+      ],
+      "additionalProperties": false
+    },
+    "VisualEnrichment": {
+      "type": "object",
+      "properties": {
+        "shot_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "composition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "\\S"
+        },
+        "visual_prompt": {
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 1200,
+          "pattern": "\\S"
+        },
+        "camera_motion": {
+          "$ref": "common.schema.json#/$defs/CameraMotion"
+        }
+      },
+      "required": [
+        "shot_id",
+        "composition",
+        "visual_prompt",
+        "camera_motion"
+      ],
+      "additionalProperties": false
+    },
+    "CreativeShot": {
+      "type": "object",
+      "properties": {
+        "shot_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "scene_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "location_id": {
+          "$ref": "common.schema.json#/$defs/Identifier"
+        },
+        "character_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 2880
+        },
+        "speech": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/SpeechItem"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "camera_motion": {
+          "$ref": "common.schema.json#/$defs/CameraMotion"
+        },
+        "composition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "\\S"
+        },
+        "visual_prompt": {
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 1200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "shot_id",
+        "scene_id",
+        "location_id",
+        "character_ids",
+        "duration_frames",
+        "speech",
+        "camera_motion",
+        "composition",
+        "visual_prompt"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

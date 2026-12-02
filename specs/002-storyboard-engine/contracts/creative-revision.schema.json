@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/creative-revision.schema.json",
+  "title": "CreativeRevision",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "revision_id": {
+      "type": "string",
+      "pattern": "^rev-[a-f0-9]{32}$"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "parent_revision_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^rev-[a-f0-9]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "content_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+    },
+    "provenance_references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+      },
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "generated",
+        "manually_edited",
+        "selectively_regenerated"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "schema_version",
+    "revision_id",
+    "episode_id",
+    "parent_revision_id",
+    "content_sha256",
+    "content_reference",
+    "provenance_references",
+    "origin",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/resource-session.schema.json",
+  "title": "ResourceSession",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^session-[a-f0-9]{32}$"
+    },
+    "execution_id": {
+      "type": "string",
+      "pattern": "^exec-[a-f0-9]{32}$"
+    },
+    "provider_endpoint": {
+      "const": "http://127.0.0.1:11434"
+    },
+    "provider_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "model_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "model_digest": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "owner_process_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "request_in_flight",
+        "cleaning_up",
+        "released",
+        "uncertain"
+      ]
+    },
+    "active_attempt_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^attempt-[a-f0-9]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "uncertainty_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unload_verified": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "execution_id",
+    "provider_endpoint",
+    "provider_version",
+    "model_name",
+    "model_digest",
+    "owner_process_id",
+    "status",
+    "active_attempt_id",
+    "created_at",
+    "updated_at",
+    "uncertainty_reason",
+    "unload_verified"
+  ],
+  "additionalProperties": false
+}

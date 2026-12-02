@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/generation-options.schema.json",
+  "title": "GenerationOptions",
+  "type": "object",
+  "properties": {
+    "num_ctx": {
+      "type": "integer",
+      "const": 4096
+    },
+    "num_predict": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    },
+    "temperature": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "keep_alive_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120
+    }
+  },
+  "required": [
+    "num_ctx",
+    "num_predict",
+    "temperature",
+    "seed",
+    "keep_alive_seconds"
+  ],
+  "additionalProperties": false
+}

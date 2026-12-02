@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/resource-recovery.schema.json",
+  "title": "ResourceRecovery",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "recovery_id": {
+      "type": "string",
+      "pattern": "^recovery-[a-f0-9]{32}$"
+    },
+    "prior_session_id": {
+      "type": "string",
+      "pattern": "^session-[a-f0-9]{32}$"
+    },
+    "prior_execution_id": {
+      "type": "string",
+      "pattern": "^exec-[a-f0-9]{32}$"
+    },
+    "provider_endpoint": {
+      "const": "http://127.0.0.1:11434"
+    },
+    "provider_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "model_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "expected_model_digest": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "observed_model_digest": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "operator_confirmed_restart": {
+      "const": true
+    },
+    "operator_confirmed_clients_quiescent": {
+      "const": true
+    },
+    "loaded_models_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 128
+    },
+    "shared_lock_acquired": {
+      "const": true
+    },
+    "prior_session_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "resolved",
+        "rejected"
+      ]
+    },
+    "diagnostic": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 2048
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "schema_version",
+    "recovery_id",
+    "prior_session_id",
+    "prior_execution_id",
+    "provider_endpoint",
+    "provider_version",
+    "model_name",
+    "expected_model_digest",
+    "observed_model_digest",
+    "operator_confirmed_restart",
+    "operator_confirmed_clients_quiescent",
+    "loaded_models_count",
+    "shared_lock_acquired",
+    "prior_session_sha256",
+    "outcome",
+    "diagnostic",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

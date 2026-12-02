@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/episode-brief.schema.json",
+  "title": "EpisodeBrief",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "premise": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "genre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
+    },
+    "tone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "visual_style": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "\\S",
+      "default": "photorealistic cinematic"
+    },
+    "language": {
+      "$ref": "common.schema.json#/$defs/Language"
+    },
+    "target_duration_frames": {
+      "type": "integer",
+      "minimum": 120,
+      "maximum": 2880
+    },
+    "target_shot_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24
+    },
+    "creative_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "maxItems": 8,
+      "default": []
+    }
+  },
+  "required": [
+    "schema_version",
+    "episode_id",
+    "title",
+    "premise",
+    "genre",
+    "tone",
+    "language",
+    "target_duration_frames",
+    "target_shot_count"
+  ],
+  "additionalProperties": false
+}

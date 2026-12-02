@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/generation-provenance.schema.json",
+  "title": "GenerationProvenance",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "stage_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "execution_id": {
+      "type": "string",
+      "pattern": "^exec-[a-f0-9]{32}$"
+    },
+    "provider_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provider_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_digest": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prompt_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "output_schema_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "algorithm_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "effective_options": {
+      "anyOf": [
+        {
+          "$ref": "generation-options.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "input_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "dependency_content_sha256": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Sha256"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "generation_key_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "output_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "accepted_attempt_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^attempt-[a-f0-9]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "schema_version",
+    "stage_id",
+    "execution_id",
+    "provider_name",
+    "provider_version",
+    "model_name",
+    "model_digest",
+    "prompt_version",
+    "output_schema_version",
+    "algorithm_version",
+    "effective_options",
+    "input_content_sha256",
+    "dependency_content_sha256",
+    "generation_key_sha256",
+    "output_content_sha256",
+    "accepted_attempt_id",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

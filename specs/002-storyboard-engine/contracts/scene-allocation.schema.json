@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/scene-allocation.schema.json",
+  "title": "SceneAllocation",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "brief_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "outline_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scene_id": {
+            "$ref": "common.schema.json#/$defs/Identifier"
+          },
+          "beat_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/Identifier"
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true
+          },
+          "location_id": {
+            "$ref": "common.schema.json#/$defs/Identifier"
+          },
+          "character_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/Identifier"
+            },
+            "minItems": 0,
+            "maxItems": 8,
+            "uniqueItems": true
+          },
+          "scene_purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "scene_id",
+          "beat_ids",
+          "location_id",
+          "character_ids",
+          "scene_purpose"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 24
+    }
+  },
+  "required": [
+    "schema_version",
+    "episode_id",
+    "brief_content_sha256",
+    "outline_content_sha256",
+    "scenes"
+  ],
+  "additionalProperties": false
+}

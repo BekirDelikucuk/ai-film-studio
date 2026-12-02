@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/stage-artifact.schema.json",
+  "title": "StageArtifact",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "stage_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "stage_kind": {
+      "type": "string",
+      "enum": [
+        "episode_brief",
+        "story_outline",
+        "scene_allocation",
+        "screenplay_group",
+        "screenplay",
+        "shot_plan",
+        "visual_enrichment",
+        "creative_storyboard"
+      ]
+    },
+    "generation_key_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "dependency_content_sha256": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Sha256"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "provenance_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+    },
+    "document_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "schema_version",
+    "stage_id",
+    "stage_kind",
+    "generation_key_sha256",
+    "content_sha256",
+    "dependency_content_sha256",
+    "provenance_reference",
+    "document_reference",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

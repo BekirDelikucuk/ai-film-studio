@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/approval-record.schema.json",
+  "title": "ApprovalRecord",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "approval_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "revision_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "approval_method": {
+      "const": "explicit_user_confirmation"
+    },
+    "reviewer_note": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "schema_version",
+    "approval_id",
+    "episode_id",
+    "revision_id",
+    "content_sha256",
+    "approved_at",
+    "approval_method",
+    "reviewer_note"
+  ],
+  "additionalProperties": false
+}

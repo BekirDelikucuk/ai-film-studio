@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/screenplay.schema.json",
+  "title": "ScreenplayDraft",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "language": {
+      "$ref": "common.schema.json#/$defs/Language"
+    },
+    "outline_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/ScreenplayScene"
+      },
+      "minItems": 1,
+      "maxItems": 24
+    }
+  },
+  "required": [
+    "schema_version",
+    "episode_id",
+    "language",
+    "outline_content_sha256",
+    "scenes"
+  ],
+  "additionalProperties": false
+}

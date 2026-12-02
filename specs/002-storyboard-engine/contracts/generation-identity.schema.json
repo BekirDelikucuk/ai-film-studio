@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/generation-identity.schema.json",
+  "title": "GenerationIdentity",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "canonicalization_version": {
+      "const": "1.0"
+    },
+    "stage_kind": {
+      "type": "string",
+      "enum": [
+        "episode_brief",
+        "story_outline",
+        "scene_allocation",
+        "screenplay_group",
+        "screenplay",
+        "shot_plan",
+        "visual_enrichment",
+        "creative_storyboard"
+      ]
+    },
+    "stage_schema_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "input_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "dependency_content_sha256": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Sha256"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "provider_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provider_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_digest": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prompt_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prompt_template_sha256": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "output_schema_sha256": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "effective_options": {
+      "anyOf": [
+        {
+          "$ref": "generation-options.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "partition_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Identifier"
+      },
+      "minItems": 0,
+      "maxItems": 24,
+      "uniqueItems": true
+    },
+    "algorithm_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "schema_version",
+    "canonicalization_version",
+    "stage_kind",
+    "stage_schema_version",
+    "input_content_sha256",
+    "dependency_content_sha256",
+    "provider_name",
+    "provider_version",
+    "model_digest",
+    "prompt_version",
+    "prompt_template_sha256",
+    "output_schema_sha256",
+    "effective_options",
+    "partition_ids",
+    "algorithm_version"
+  ],
+  "additionalProperties": false
+}

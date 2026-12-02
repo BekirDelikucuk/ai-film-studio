@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/provider-visual.schema.json",
+  "title": "ProviderVisualGroupProposal",
+  "type": "object",
+  "properties": {
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "composition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "pattern": "\\S"
+          },
+          "visual_prompt": {
+            "type": "string",
+            "minLength": 40,
+            "maxLength": 1200,
+            "pattern": "\\S"
+          },
+          "camera_motion": {
+            "type": "string",
+            "enum": [
+              "static",
+              "zoom_in",
+              "zoom_out",
+              "pan_left",
+              "pan_right"
+            ]
+          }
+        },
+        "required": [
+          "composition",
+          "visual_prompt",
+          "camera_motion"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 2
+    }
+  },
+  "required": [
+    "results"
+  ],
+  "additionalProperties": false
+}

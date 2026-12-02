@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/provider-screenplay.schema.json",
+  "title": "ProviderScreenplayGroupProposal",
+  "type": "object",
+  "properties": {
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 800,
+            "pattern": "\\S"
+          },
+          "emotional_state": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 240
+          },
+          "speech": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "dialogue",
+                    "narration"
+                  ]
+                },
+                "speaker_index": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "live_character",
+                    "offscreen_character",
+                    "screen_voice",
+                    "radio_voice",
+                    "voiceover"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600,
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "kind",
+                "speaker_index",
+                "source",
+                "text"
+              ],
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "narration"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "speaker_index": {
+                        "type": "null"
+                      },
+                      "source": {
+                        "const": "voiceover"
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "speaker_index": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 7
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "action",
+          "emotional_state",
+          "speech"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 2
+    }
+  },
+  "required": [
+    "scenes"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/creative-storyboard.schema.json",
+  "title": "CreativeStoryboard",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "language": {
+      "$ref": "common.schema.json#/$defs/Language"
+    },
+    "fps": {
+      "type": "integer",
+      "const": 24
+    },
+    "total_duration_frames": {
+      "type": "integer",
+      "minimum": 120,
+      "maximum": 2880
+    },
+    "outline_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "screenplay_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "shot_plan_content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/CharacterProfile"
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/LocationProfile"
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/ScreenplayScene"
+      },
+      "minItems": 1,
+      "maxItems": 24
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/CreativeShot"
+      },
+      "minItems": 1,
+      "maxItems": 24
+    }
+  },
+  "required": [
+    "schema_version",
+    "episode_id",
+    "title",
+    "language",
+    "fps",
+    "total_duration_frames",
+    "outline_content_sha256",
+    "screenplay_content_sha256",
+    "shot_plan_content_sha256",
+    "characters",
+    "locations",
+    "scenes",
+    "shots"
+  ],
+  "additionalProperties": false
+}
