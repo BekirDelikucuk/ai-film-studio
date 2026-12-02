@@ -467,7 +467,12 @@ final requirement acceptance.
 - Dependencies: T042, T043, T044, T045, T046
 - Test groups: TS-001, TS-002, TS-003, TS-004, TS-005, TS-006, TS-007, TS-008, TS-009, TS-010, TS-011, TS-012, TS-013, TS-014, TS-015, TS-016
 - Acceptance: Every mandatory requirement has passing execution evidence; all approved quality thresholds are met.
-- Status: Pending.
+- Status: Pending. The Storyboard quality run passed 595 tests with 96.379% statement
+  coverage and 90.000% branch coverage. The schema-focused run passed 47 tests.
+  Ruff lint, Ruff format in an isolated LF snapshot, and strict Mypy passed.
+  Evidence is recorded in `output/phase-j/t047-quality-thresholds-coverage.json`,
+  `t047-quality-thresholds-junit.xml`, and `t047-schema-junit.xml`.
+  T046 approval and final requirement acceptance remain open.
 
 #### T048 - Feature release and integration verification
 
