@@ -9,7 +9,7 @@ from ai_film_studio.storyboard.application.provider_ports import (
     GenerationMessage,
     GenerationOptions,
 )
-from ai_film_studio.storyboard.domain.errors import ContextCapacityError
+from ai_film_studio.storyboard.domain.errors import ContextCapacityError, CreativeValidationError
 
 
 def policy():
@@ -58,3 +58,15 @@ def test_exact_boundary_and_overflow_do_not_truncate() -> None:
         policy().assess_context(
             (GenerationMessage(role="user", content=content + "x"),), schema, options(1024)
         )
+
+
+@pytest.mark.parametrize("margin", [0, -1, True])
+def test_safety_reservation_requires_a_positive_integer(margin: int) -> None:
+    with pytest.raises(ContextCapacityError, match="positive integer"):
+        policy().assess_context((), {"type": "object"}, options(1024), safety_margin=margin)
+
+
+@pytest.mark.parametrize("schema", [{"value": float("nan")}, {"value": "\ud800"}])
+def test_unserializable_context_data_is_rejected(schema: dict[str, object]) -> None:
+    with pytest.raises(CreativeValidationError, match="strict UTF-8 JSON"):
+        policy().assess_context((), schema, options(1024))

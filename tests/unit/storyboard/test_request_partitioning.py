@@ -4,13 +4,19 @@ import json
 from importlib import import_module
 
 import pytest
+from pydantic import JsonValue
 
 from ai_film_studio.storyboard.application.provider_ports import GenerationOptions
 from ai_film_studio.storyboard.domain.enums import StageKind
-from ai_film_studio.storyboard.domain.errors import ContextCapacityError
+from ai_film_studio.storyboard.domain.errors import ContextCapacityError, CreativeValidationError
 
 
-def partition(stage: StageKind, values: list[tuple[str, str, str]]):
+def partition(
+    stage: StageKind,
+    values: list[tuple[str, str, str]],
+    *,
+    shared: dict[str, JsonValue] | None = None,
+):
     module = import_module("ai_film_studio.storyboard.application.request_partitioning")
     items = [
         module.PartitionItem(identity, scene, {"action": text}) for identity, scene, text in values
@@ -18,7 +24,7 @@ def partition(stage: StageKind, values: list[tuple[str, str, str]]):
     return module.partition_requests(
         stage,
         items,
-        {"continuity": "Preserve the red lamp."},
+        {"continuity": "Preserve the red lamp."} if shared is None else shared,
         GenerationOptions(
             num_ctx=4096, num_predict=512, temperature=0.2, seed=42, keep_alive_seconds=120
         ),
@@ -61,3 +67,28 @@ def test_split_pair_does_not_regroup_its_second_item() -> None:
 def test_rejects_single_item_that_cannot_fit() -> None:
     with pytest.raises(ContextCapacityError, match="shot-1"):
         partition(StageKind.VISUAL_ENRICHMENT, [("shot-1", "scene-1", "a" * 4000)])
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        [],
+        [("shot-1", "scene-1", "First."), ("shot-1", "scene-2", "Second.")],
+        [(f"shot-{i}", "scene-1", "A light flashes.") for i in range(25)],
+    ],
+)
+def test_rejects_invalid_group_identities(items: list[tuple[str, str, str]]) -> None:
+    with pytest.raises(CreativeValidationError, match="unique identities"):
+        partition(StageKind.VISUAL_ENRICHMENT, items)
+
+
+def test_rejects_shared_data_that_would_overwrite_ordered_shots() -> None:
+    with pytest.raises(CreativeValidationError, match="cannot redefine shots"):
+        partition(
+            StageKind.VISUAL_ENRICHMENT, [("shot-1", "scene-1", "Open.")], shared={"shots": []}
+        )
+
+
+def test_rejects_grouping_stages_that_require_a_single_request() -> None:
+    with pytest.raises(CreativeValidationError, match="support grouping"):
+        partition(StageKind.STORY_OUTLINE, [("outline", "scene-1", "Open.")])
