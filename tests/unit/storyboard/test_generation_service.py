@@ -479,3 +479,226 @@ def test_terminal_request_failures_preserve_attempt_evidence_without_retry(
     evidence = json.loads(persisted.read_text(encoding="utf-8"))
     assert evidence["outcome"] == expected
     assert evidence["provider_state_uncertain"]
+
+
+@pytest.mark.parametrize("boundary", ["none", "reservation", "child", "finalize"])
+def test_narrative_edit_rebuilds_sources_and_retries_same_child(
+    tmp_path: Path, monkeypatch, boundary: str
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from copy import deepcopy
+    from threading import Event
+
+    from pydantic import ValidationError
+
+    from ai_film_studio.storyboard.application.content_identity import content_sha256
+    from ai_film_studio.storyboard.domain.errors import (
+        CreativeValidationError,
+        ProtectedOutputError,
+        ResourceBusyError,
+    )
+    from ai_film_studio.storyboard.infrastructure.narrative_editing import NarrativeEditor
+    from ai_film_studio.storyboard.infrastructure.revision_approval import RevisionApproval
+    from ai_film_studio.storyboard.infrastructure.revision_repository import RevisionRepository
+
+    fake = AsyncMock()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in OUTPUTS
+    ]
+    generated = asyncio.run(service(tmp_path, fake).generate(BRIEF))
+    parent = generated.revision
+    storage = ProjectStorage(tmp_path / "project")
+    repo = RevisionRepository(storage)
+    original = repo.read_revision(parent.revision_id)
+    _, outline, allocation, screenplay, _ = repo.read_inputs(original.sources)
+    payload = {
+        "schema_version": "1.0",
+        "outline": {
+            "logline": "A warning arrives.",
+            "synopsis": "The warning light begins to flash.",
+            "beats": [beat.model_dump(mode="json") for beat in outline.story_beats],
+        },
+        "scene_purposes": [
+            {"scene_id": scene.scene_id, "scene_purpose": "Show the warning."}
+            for scene in allocation.scenes
+        ],
+        "scenes": [
+            {
+                "scene_id": scene.scene_id,
+                "action": "The warning light flashes.",
+                "emotional_state": "Uneasy",
+                "speech": [
+                    {
+                        "speech_id": "new-line",
+                        "kind": "narration",
+                        "speaker_id": None,
+                        "source": "voiceover",
+                        "text": "A warning arrives.",
+                    }
+                ],
+            }
+            for scene in allocation.scenes
+        ],
+        "visuals": [],
+    }
+    editor = NarrativeEditor(storage, ResourceCoordinator(tmp_path / "shared"))
+    inputs = {
+        "expected_content_sha256": parent.content_sha256,
+        "operation_id": "edit-" + "a" * 32,
+    }
+    coordinator = ResourceCoordinator(None)
+    approval = RevisionApproval(storage, coordinator)
+    approved = approval.approve(
+        parent.revision_id, expected_content_sha256=parent.content_sha256, confirm=True
+    )
+    with coordinator.project_lock(storage.root), pytest.raises(ResourceBusyError):
+        editor.edit(parent.revision_id, payload, **inputs)
+
+    if boundary == "none":
+        with pytest.raises(ProtectedOutputError, match="parent content hash"):
+            editor.edit(
+                parent.revision_id, payload, **{**inputs, "expected_content_sha256": "f" * 64}
+            )
+        unchanged = {
+            **payload,
+            "outline": {
+                "logline": outline.logline,
+                "synopsis": outline.synopsis,
+                "beats": payload["outline"]["beats"],
+            },
+            "scene_purposes": [
+                item.model_dump(mode="json", include={"scene_id", "scene_purpose"})
+                for item in allocation.scenes
+            ],
+            "scenes": [
+                item.model_dump(
+                    mode="json", include={"scene_id", "action", "emotional_state", "speech"}
+                )
+                for item in screenplay.scenes
+            ],
+        }
+        with pytest.raises(CreativeValidationError, match="change canonical creative content"):
+            editor.edit(parent.revision_id, unchanged, **inputs)
+        visual = original.storyboard.shots[0].model_dump(
+            mode="json", include={"shot_id", "visual_prompt", "composition", "camera_motion"}
+        )
+        with pytest.raises(CreativeValidationError, match="unique existing shot"):
+            editor.edit(parent.revision_id, {**payload, "visuals": [visual, visual]}, **inputs)
+        for field, value, error in (
+            ("scene_id", "changed", CreativeValidationError),
+            ("duration_frames", 240, ValidationError),
+        ):
+            invalid = deepcopy(payload)
+            invalid["scenes"][0][field] = value
+            with pytest.raises(error):
+                editor.edit(parent.revision_id, invalid, **inputs)
+        for changes, message in (
+            ({"text": "word " * 25}, "capacity"),
+            (
+                {"kind": "dialogue", "speaker_id": "unknown", "source": "live_character"},
+                "unknown speaker",
+            ),
+        ):
+            invalid = deepcopy(payload)
+            invalid["scenes"][0]["speech"][0].update(changes)
+            with pytest.raises(CreativeValidationError, match=message):
+                editor.edit(parent.revision_id, invalid, **inputs)
+
+    if boundary != "none":
+
+        def interrupt(*_args):
+            raise PersistenceError("Injected interruption")
+
+        with monkeypatch.context() as stopped:
+            if boundary == "reservation":
+                stopped.setattr(ProjectStorage, "publish_directory", interrupt)
+            elif boundary == "child":
+                stopped.setattr(RevisionRepository, "publish_prepared", interrupt)
+            else:
+                stopped.setattr(ProjectStorage, "replace_json", interrupt)
+            with pytest.raises(PersistenceError):
+                editor.edit(parent.revision_id, payload, **inputs)
+        revisions = storage.root / "creative" / "revisions"
+        assert len(list(revisions.iterdir())) == (2 if boundary == "finalize" else 1)
+
+    if boundary == "none":
+        entered = Event()
+        release = Event()
+        publish = ProjectStorage.publish_directory
+
+        def pause_reservation(storage, reference, files):
+            if reference.startswith(".storyboard/narrative-edits/"):
+                entered.set()
+                assert release.wait(10)
+            return publish(storage, reference, files)
+
+        with monkeypatch.context() as concurrent:
+            concurrent.setattr(ProjectStorage, "publish_directory", pause_reservation)
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                active = pool.submit(editor.edit, parent.revision_id, payload, **inputs)
+                try:
+                    assert entered.wait(10)
+                    with pytest.raises(ResourceBusyError):
+                        editor.edit(parent.revision_id, payload, **inputs)
+                finally:
+                    release.set()
+                child = active.result(timeout=10)
+    else:
+        child = editor.edit(parent.revision_id, payload, **inputs)
+    assert editor.edit(parent.revision_id, payload, **inputs) == child
+    result = repo.read_revision(child.revision_id)
+    assert child.parent_revision_id == parent.revision_id
+    assert child.origin.value == "manually_edited"
+    assert result.storyboard.scenes[0].action == "The warning light flashes."
+    assert result.storyboard.shots[0].speech[0].text == "A warning arrives."
+    assert (
+        result.storyboard.shots[0].duration_frames == original.storyboard.shots[0].duration_frames
+    )
+    assert repo.read_revision(parent.revision_id) == original
+    assert approval.status(parent.revision_id) == approved
+    assert approval.status(child.revision_id) is None
+    assert child.content_sha256 == content_sha256(result.storyboard)
+    assert child.source_manifest_sha256 == content_sha256(result.sources)
+    assert result.sources.sources[0] == original.sources.sources[0]
+    evidence = storage.read_json(child.provenance_references[-1])
+    assert evidence["authorship"] == "human"
+    assert evidence["child_revision_id"] == child.revision_id
+    if boundary == "none":
+        from ai_film_studio.interfaces.cli_runtime import run_cli
+
+        request = storage.root / "narrative-request.json"
+        request.write_text(json.dumps(payload), encoding="utf-8")
+        assert (
+            run_cli(
+                [
+                    "storyboard",
+                    "edit-narrative",
+                    parent.revision_id,
+                    request.name,
+                    "--project-root",
+                    str(storage.root),
+                    "--expected-content-sha256",
+                    parent.content_sha256,
+                    "--operation-id",
+                    inputs["operation_id"],
+                ]
+            )
+            == 0
+        )
+        intent_ref = child.provenance_references[-1].replace("evidence", "intent")
+        intent = storage.read_json(intent_ref)
+        storage.replace_json(intent_ref, {**intent, "evidence_sha256": "f" * 64})
+        with pytest.raises(ProtectedOutputError, match="reservation disagrees"):
+            editor.edit(parent.revision_id, payload, **inputs)
+        storage.replace_json(intent_ref, intent)
+    changed = deepcopy(payload)
+    changed["scenes"][0]["action"] = "A different action."
+    with pytest.raises(ProtectedOutputError, match="different inputs"):
+        editor.edit(parent.revision_id, changed, **inputs)
+    request_path = storage.resolve(child.provenance_references[-1].replace("evidence", "request"))
+    request_path.write_text(json.dumps(changed), encoding="utf-8")
+    with pytest.raises(PersistenceError, match="does not match its operation"):
+        repo.read_revision(child.revision_id)
+    with pytest.raises(PersistenceError, match="disagrees with the operation"):
+        editor.edit(parent.revision_id, payload, **inputs)

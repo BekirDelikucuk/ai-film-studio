@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/narrative-edit-intent.schema.json",
+  "additionalProperties": false,
+  "description": "Durable binding of the input and output of one manual operation.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "operation_id": {
+      "maxLength": 37,
+      "pattern": "^edit-[a-f0-9]{32}$",
+      "title": "Operation Id",
+      "type": "string"
+    },
+    "parent_revision_id": {
+      "maxLength": 36,
+      "minLength": 36,
+      "pattern": "^rev-[a-f0-9]{32}$",
+      "title": "Parent Revision Id",
+      "type": "string"
+    },
+    "parent_content_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Parent Content Sha256",
+      "type": "string"
+    },
+    "request_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Request Sha256",
+      "type": "string"
+    },
+    "child_revision_id": {
+      "maxLength": 36,
+      "minLength": 36,
+      "pattern": "^rev-[a-f0-9]{32}$",
+      "title": "Child Revision Id",
+      "type": "string"
+    },
+    "content_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Content Sha256",
+      "type": "string"
+    },
+    "source_manifest_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Manifest Sha256",
+      "type": "string"
+    },
+    "evidence_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Evidence Sha256",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "reserved",
+        "published"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "operation_id",
+    "parent_revision_id",
+    "parent_content_sha256",
+    "request_sha256",
+    "child_revision_id",
+    "content_sha256",
+    "source_manifest_sha256",
+    "evidence_sha256",
+    "created_at",
+    "status"
+  ],
+  "title": "NarrativeEditIntent",
+  "type": "object"
+}

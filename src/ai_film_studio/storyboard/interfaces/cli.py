@@ -24,6 +24,11 @@ from ai_film_studio.storyboard.domain.errors import (
     ResourceBusyError,
     RevisionCommittedError,
 )
+from ai_film_studio.storyboard.infrastructure.narrative_editing import (
+    NarrativeEditCommitted,
+    NarrativeEditor,
+)
+from ai_film_studio.storyboard.infrastructure.resource_coordination import ResourceCoordinator
 
 if TYPE_CHECKING:
     from ai_film_studio.storyboard.bootstrap import StoryboardFactory
@@ -75,7 +80,7 @@ def _input(storage: "ProjectStorage", filename: Path) -> tuple[str, object]:
 
 def classify_storyboard_error(error: BaseException) -> tuple[int, str]:
     """Map storyboard-specific status without altering renderer diagnostics."""
-    if isinstance(error, RevisionCommittedError):
+    if isinstance(error, (RevisionCommittedError, NarrativeEditCommitted)):
         return 6, "REVISION_COMMITTED"
     if isinstance(error, (KeyboardInterrupt, asyncio.CancelledError, GenerationCancelled)):
         return 130, "CANCELLED"
@@ -228,6 +233,29 @@ def edit(
             revision_id,
             payload,
             expected_content_sha256=expected_content_sha256,
+        )
+        _show(revision.model_dump(mode="json"))
+
+
+@app.command("edit-narrative")
+def edit_narrative(
+    revision_id: str,
+    edit_request: Path,
+    project_root: Root,
+    expected_content_sha256: Expected,
+    operation_id: Annotated[str, typer.Option("--operation-id")],
+) -> None:
+    """Publish or recover an unapproved narrative revision without inference."""
+    with _report_failures():
+        factory = _factory()
+        root = _root(project_root)
+        storage = factory.storage(root)
+        _, payload = _input(storage, edit_request)
+        revision = NarrativeEditor(storage, ResourceCoordinator(None)).edit(
+            revision_id,
+            payload,
+            expected_content_sha256=expected_content_sha256,
+            operation_id=operation_id,
         )
         _show(revision.model_dump(mode="json"))
 

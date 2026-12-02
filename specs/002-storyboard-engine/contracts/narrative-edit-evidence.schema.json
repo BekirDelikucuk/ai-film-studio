@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/narrative-edit-evidence.schema.json",
+  "$defs": {
+    "RevisionSource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "episode_brief",
+            "story_outline",
+            "scene_allocation",
+            "screenplay",
+            "shot_plan"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "document_reference": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Document Reference",
+          "type": "string"
+        },
+        "content_sha256": {
+          "maxLength": 64,
+          "minLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "document_reference",
+        "content_sha256"
+      ],
+      "title": "RevisionSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Human authorship evidence for an immutable narrative source snapshot.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "authorship": {
+      "const": "human",
+      "title": "Authorship",
+      "type": "string"
+    },
+    "operation_id": {
+      "maxLength": 37,
+      "pattern": "^edit-[a-f0-9]{32}$",
+      "title": "Operation Id",
+      "type": "string"
+    },
+    "parent_revision_id": {
+      "maxLength": 36,
+      "minLength": 36,
+      "pattern": "^rev-[a-f0-9]{32}$",
+      "title": "Parent Revision Id",
+      "type": "string"
+    },
+    "parent_content_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Parent Content Sha256",
+      "type": "string"
+    },
+    "child_revision_id": {
+      "maxLength": 36,
+      "minLength": 36,
+      "pattern": "^rev-[a-f0-9]{32}$",
+      "title": "Child Revision Id",
+      "type": "string"
+    },
+    "request_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Request Sha256",
+      "type": "string"
+    },
+    "content_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Content Sha256",
+      "type": "string"
+    },
+    "source_manifest_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Manifest Sha256",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "previous_sources": {
+      "items": {
+        "$ref": "#/$defs/RevisionSource"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Previous Sources",
+      "type": "array"
+    },
+    "current_sources": {
+      "items": {
+        "$ref": "#/$defs/RevisionSource"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Current Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "authorship",
+    "operation_id",
+    "parent_revision_id",
+    "parent_content_sha256",
+    "child_revision_id",
+    "request_sha256",
+    "content_sha256",
+    "source_manifest_sha256",
+    "created_at",
+    "previous_sources",
+    "current_sources"
+  ],
+  "title": "NarrativeEditEvidence",
+  "type": "object"
+}

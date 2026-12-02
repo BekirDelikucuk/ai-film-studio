@@ -93,3 +93,36 @@ def test_companion_references_are_relative(registry: Registry, reference: str, v
         ],
     }
     assert validator.is_valid(instance) is valid
+
+
+def test_manual_shape_does_not_relax_provider_provenance(registry: Registry) -> None:
+    from pydantic import ValidationError
+
+    from ai_film_studio.storyboard.application.operational_records import GenerationProvenance
+
+    payload = {
+        "schema_version": "1.0",
+        "stage_id": "screenplay",
+        "execution_id": "exec-" + "a" * 32,
+        "provider_name": None,
+        "provider_version": None,
+        "model_name": None,
+        "model_digest": None,
+        "prompt_version": None,
+        "output_schema_version": "1.0",
+        "algorithm_version": "1.0",
+        "effective_options": None,
+        "input_content_sha256": "a" * 64,
+        "dependency_content_sha256": [],
+        "generation_key_sha256": "b" * 64,
+        "output_content_sha256": "c" * 64,
+        "accepted_attempt_id": None,
+        "created_at": "2026-12-02T12:00:00Z",
+    }
+    validator = Draft202012Validator(
+        SCHEMAS["generation-provenance.schema.json"], registry=registry
+    )
+    validator.validate(payload)
+    assert GenerationProvenance.model_validate(payload).accepted_attempt_id is None
+    with pytest.raises(ValidationError, match="must be present together"):
+        GenerationProvenance.model_validate({**payload, "provider_name": "ollama"})

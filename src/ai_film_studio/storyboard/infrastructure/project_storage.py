@@ -1,6 +1,7 @@
 """Bounded project storage with local path authorization and atomic publication."""
 
 import os
+import re
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path, PureWindowsPath
@@ -90,6 +91,12 @@ class ProjectStorage:
             or not (
                 parts[1] in {"cache", "executions"}
                 or (parts[1] == "jobs" and len(parts) == 4 and parts[3] == "history.json")
+                or (
+                    len(parts) == 4
+                    and parts[1] == "narrative-edits"
+                    and re.fullmatch(r"edit-[a-f0-9]{32}", parts[2]) is not None
+                    and parts[3] == "intent.json"
+                )
             )
         ):
             raise ProtectedOutputError("The destination is not an authorized mutable record.")

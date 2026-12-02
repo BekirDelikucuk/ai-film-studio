@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/narrative-edit-request.schema.json",
+  "$defs": {
+    "CameraMotion": {
+      "description": "Supported cinematic camera movements.",
+      "enum": [
+        "static",
+        "zoom_in",
+        "zoom_out",
+        "pan_left",
+        "pan_right"
+      ],
+      "title": "CameraMotion",
+      "type": "string"
+    },
+    "OutlineEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "logline": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Logline",
+          "type": "string"
+        },
+        "synopsis": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Synopsis",
+          "type": "string"
+        },
+        "beats": {
+          "items": {
+            "$ref": "#/$defs/StoryBeat"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Beats",
+          "type": "array"
+        }
+      },
+      "required": [
+        "logline",
+        "synopsis",
+        "beats"
+      ],
+      "title": "OutlineEdit",
+      "type": "object"
+    },
+    "SceneNarrativeEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "scene_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+          "title": "Scene Id",
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 800,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "emotional_state": {
+          "maxLength": 240,
+          "title": "Emotional State",
+          "type": "string"
+        },
+        "speech": {
+          "items": {
+            "$ref": "#/$defs/SpeechItem"
+          },
+          "maxItems": 8,
+          "title": "Speech",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scene_id",
+        "action",
+        "emotional_state",
+        "speech"
+      ],
+      "title": "SceneNarrativeEdit",
+      "type": "object"
+    },
+    "ScenePurposeEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "scene_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+          "title": "Scene Id",
+          "type": "string"
+        },
+        "scene_purpose": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Scene Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene_id",
+        "scene_purpose"
+      ],
+      "title": "ScenePurposeEdit",
+      "type": "object"
+    },
+    "SpeechItem": {
+      "additionalProperties": false,
+      "description": "One spoken line with explicit speaker and audio origin.",
+      "properties": {
+        "speech_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+          "title": "Speech Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SpeechKind"
+        },
+        "speaker_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Speaker Id"
+        },
+        "source": {
+          "$ref": "#/$defs/SpeechSource"
+        },
+        "text": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "speech_id",
+        "kind",
+        "speaker_id",
+        "source",
+        "text"
+      ],
+      "title": "SpeechItem",
+      "type": "object"
+    },
+    "SpeechKind": {
+      "enum": [
+        "dialogue",
+        "narration"
+      ],
+      "title": "SpeechKind",
+      "type": "string"
+    },
+    "SpeechSource": {
+      "enum": [
+        "live_character",
+        "offscreen_character",
+        "screen_voice",
+        "radio_voice",
+        "voiceover"
+      ],
+      "title": "SpeechSource",
+      "type": "string"
+    },
+    "StoryBeat": {
+      "additionalProperties": false,
+      "description": "An ordered narrative event.",
+      "properties": {
+        "beat_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+          "title": "Beat Id",
+          "type": "string"
+        },
+        "phase": {
+          "$ref": "#/$defs/StoryPhase"
+        },
+        "summary": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "beat_id",
+        "phase",
+        "summary"
+      ],
+      "title": "StoryBeat",
+      "type": "object"
+    },
+    "StoryPhase": {
+      "enum": [
+        "beginning",
+        "development",
+        "climax",
+        "resolution",
+        "cliffhanger"
+      ],
+      "title": "StoryPhase",
+      "type": "string"
+    },
+    "VisualEnrichment": {
+      "additionalProperties": false,
+      "description": "The generated composition and motion for a planned shot.",
+      "properties": {
+        "shot_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+          "title": "Shot Id",
+          "type": "string"
+        },
+        "composition": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Composition",
+          "type": "string"
+        },
+        "visual_prompt": {
+          "maxLength": 1200,
+          "minLength": 40,
+          "title": "Visual Prompt",
+          "type": "string"
+        },
+        "camera_motion": {
+          "$ref": "#/$defs/CameraMotion"
+        }
+      },
+      "required": [
+        "shot_id",
+        "composition",
+        "visual_prompt",
+        "camera_motion"
+      ],
+      "title": "VisualEnrichment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "outline": {
+      "$ref": "#/$defs/OutlineEdit"
+    },
+    "scene_purposes": {
+      "items": {
+        "$ref": "#/$defs/ScenePurposeEdit"
+      },
+      "maxItems": 24,
+      "minItems": 1,
+      "title": "Scene Purposes",
+      "type": "array"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/SceneNarrativeEdit"
+      },
+      "maxItems": 24,
+      "minItems": 1,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "visuals": {
+      "items": {
+        "$ref": "#/$defs/VisualEnrichment"
+      },
+      "maxItems": 24,
+      "title": "Visuals",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "outline",
+    "scene_purposes",
+    "scenes",
+    "visuals"
+  ],
+  "title": "NarrativeEditRequest",
+  "type": "object"
+}

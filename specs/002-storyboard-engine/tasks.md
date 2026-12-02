@@ -372,6 +372,15 @@ final requirement acceptance.
 - Acceptance: Edits produce validated unapproved revisions and preserve all historical protected content.
 - Status: Completed.
 
+#### T036A - Narrative revision editing
+
+- [ ] T036A: Reconstruct and publish narrative edits with bound immutable authorship evidence.
+- Dependencies: T036, T037, T038
+- Requirements: FR-024, FR-025, FR-026, FR-027, CL-009
+- Verification: A–E in [the approved amendment](amendments/t036a-narrative-revision-editing-v0.1.1.md).
+- Acceptance: The corrected pilot is technically verified and available as an unapproved revision. All amendment quality gates pass.
+- Status: In progress.
+
 #### T037 - Selective shot regeneration
 
 - [x] T037: Implement single-shot visual regeneration with fresh inference, preserved authoritative metadata and provenance.
@@ -456,7 +465,7 @@ final requirement acceptance.
 #### T046 - Human creative acceptance and final revision approval
 
 - [ ] T046: Review the generated creative pilot and resolve required creative corrections using the approved revision workflow.
-- Dependencies: T038, T044, T045
+- Dependencies: T036A, T038, T044, T045
 - Test groups: TS-013, TS-016
 - Acceptance: All mandatory human review criteria are satisfied and the exact accepted revision receives explicit approval.
 - Status: Pending. The corrected single-character candidate passed CLI validation.
@@ -529,10 +538,10 @@ They are not accepted requirement verification evidence.
 | FR-021 | T022, T023, T027, T028, T030, T031, T035, T036, T038, T041, T042, T047 | Pending |
 | FR-022 | T022, T023, T027, T028, T030, T031, T035, T036, T038, T041, T042, T047 | Pending |
 | FR-023 | T003, T013, T016, T017, T026, T028, T029, T037, T038, T042, T047 | Pending |
-| FR-024 | T001, T002, T008, T031, T036, T037, T038, T039, T040, T041, T042, T043, T046, T047, T048 | Pending |
-| FR-025 | T008, T031, T036, T037, T038, T040, T042, T046, T047, T048 | Pending |
-| FR-026 | T003, T008, T013, T016, T017, T026, T028, T029, T031, T036, T037, T038, T040, T042, T046, T047 | Pending |
-| FR-027 | T008, T023, T027, T028, T030, T031, T035, T036, T037, T038, T040, T041, T042, T046, T047 | Pending |
+| FR-024 | T001, T002, T008, T031, T036, T036A, T037, T038, T039, T040, T041, T042, T043, T046, T047, T048 | Pending |
+| FR-025 | T008, T031, T036, T036A, T037, T038, T040, T042, T046, T047, T048 | Pending |
+| FR-026 | T003, T008, T013, T016, T017, T026, T028, T029, T031, T036, T036A, T037, T038, T040, T042, T046, T047 | Pending |
+| FR-027 | T008, T023, T027, T028, T030, T031, T035, T036, T036A, T037, T038, T040, T041, T042, T046, T047 | Pending |
 | FR-028 | T001, T002, T013, T014, T015, T016, T018, T021, T022, T023, T024, T027, T028, T030, T031, T032, T034, T035, T036, T038, T039, T040, T041, T042, T043, T044, T047, T048 | Pending |
 | FR-029 | T013, T014, T015, T016, T018, T032, T033, T034, T035, T039, T042, T044, T045, T047, T048 | Pending |
 | FR-030 | T001, T002, T003, T004, T005, T006, T007, T008, T012, T018, T026, T034, T039, T040, T041, T042, T043, T047, T048 | Pending |
@@ -561,7 +570,7 @@ They are not accepted requirement verification evidence.
 | CL-006 | T007, T009, T010, T012, T014, T017, T018, T019, T020, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Pending |
 | CL-007 | T014, T015, T016, T021, T022, T023, T024, T025, T032, T034, T035, T037, T039, T042, T044, T045, T047 | Pending |
 | CL-008 | T003, T013, T016, T017, T026, T028, T029, T037, T038, T042, T047 | Pending |
-| CL-009 | T008, T031, T036, T037, T038, T040, T042, T046, T047, T048 | Pending |
+| CL-009 | T008, T031, T036, T036A, T037, T038, T040, T042, T046, T047, T048 | Pending |
 | CL-010 | T022, T023, T027, T028, T029, T030, T031, T035, T036, T037, T038, T041, T042, T047 | Pending |
 | CL-011 | T014, T023, T024, T025, T032, T033, T034, T035, T037, T039, T042, T044, T045, T047, T048 | Pending |
 | CL-012 | T001, T002, T023, T027, T028, T030, T031, T035, T036, T038, T039, T040, T041, T042, T043, T047, T048 | Pending |

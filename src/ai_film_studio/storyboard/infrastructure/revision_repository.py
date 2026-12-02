@@ -47,9 +47,11 @@ Document = TypeVar("Document", bound=StoryboardDocument)
 _EXECUTION = TypeAdapter(ExecutionId)
 _JOB = TypeAdapter(JobId)
 _REVISION = TypeAdapter(RevisionId)
+_MANUAL_EVIDENCE = re.compile(r"\.storyboard/narrative-edits/(edit-[a-f0-9]{32})/evidence\.json")
 _IMMUTABLE_SOURCE = re.compile(
     r"\.storyboard/(?:jobs/job-[a-f0-9]{32}/episode-brief\.json"
-    r"|stages/exec-[a-f0-9]{32}/[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?/content\.json)"
+    r"|stages/exec-[a-f0-9]{32}/[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?/content\.json"
+    r"|narrative-edits/edit-[a-f0-9]{32}/(?:story-outline|scene-allocation|screenplay|shot-plan)\.json)"
 )
 
 
@@ -170,6 +172,13 @@ class RevisionRepository:
                 "sources.json": canonical_json(sources),
             },
         )
+
+    def publish_prepared(
+        self, metadata: CreativeRevision, storyboard: CreativeStoryboard, sources: SourceManifest
+    ) -> None:
+        """Verify and publish an already reserved revision directory."""
+        self._verify(metadata, storyboard, sources)
+        self._write_revision(metadata, storyboard, sources)
 
     def publish_derived(
         self,
@@ -328,6 +337,77 @@ class RevisionRepository:
             ) from exc
         if assembled != storyboard:
             raise PersistenceError("Creative content does not match its authoritative sources.")
+        self._verify_manual_evidence(metadata, sources)
+
+    def _verify_manual_evidence(self, metadata: CreativeRevision, sources: SourceManifest) -> None:
+        from ai_film_studio.storyboard.application.narrative_edit import (
+            NarrativeEditEvidence,
+            NarrativeEditIntent,
+            NarrativeEditRequest,
+        )
+
+        manual_sources = {
+            entry.document_reference
+            for entry in sources.sources
+            if entry.document_reference.startswith(".storyboard/narrative-edits/")
+        }
+        verified_sources: set[str] = set()
+        for reference in metadata.provenance_references:
+            match = _MANUAL_EVIDENCE.fullmatch(reference)
+            if match is None:
+                continue
+            root = reference.rsplit("/", 1)[0]
+            try:
+                evidence = self._read(reference, NarrativeEditEvidence)
+                intent = self._read(f"{root}/intent.json", NarrativeEditIntent)
+                request = self._read(f"{root}/request.json", NarrativeEditRequest)
+            except FileNotFoundError as exc:
+                raise PersistenceError("Narrative edit evidence is incomplete.") from exc
+            if (
+                evidence.operation_id != match[1]
+                or intent.operation_id != match[1]
+                or content_sha256(evidence) != intent.evidence_sha256
+                or content_sha256(request) != intent.request_sha256
+                or evidence.model_dump(
+                    include={
+                        "parent_revision_id",
+                        "parent_content_sha256",
+                        "child_revision_id",
+                        "request_sha256",
+                        "content_sha256",
+                        "source_manifest_sha256",
+                        "created_at",
+                    }
+                )
+                != intent.model_dump(
+                    include={
+                        "parent_revision_id",
+                        "parent_content_sha256",
+                        "child_revision_id",
+                        "request_sha256",
+                        "content_sha256",
+                        "source_manifest_sha256",
+                        "created_at",
+                    }
+                )
+            ):
+                raise PersistenceError("Narrative edit evidence does not match its operation.")
+            if evidence.child_revision_id == metadata.revision_id and (
+                evidence.parent_revision_id != metadata.parent_revision_id
+                or evidence.content_sha256 != metadata.content_sha256
+                or evidence.source_manifest_sha256 != metadata.source_manifest_sha256
+                or evidence.created_at != metadata.created_at
+                or evidence.current_sources != sources.sources
+                or metadata.origin is not RevisionOrigin.MANUALLY_EDITED
+            ):
+                raise PersistenceError("Narrative edit evidence does not match its revision.")
+            verified_sources.update(
+                entry.document_reference
+                for entry in evidence.current_sources
+                if entry.document_reference.startswith(f"{root}/") and entry in sources.sources
+            )
+        if not manual_sources <= verified_sources:
+            raise PersistenceError("Manual revision sources lack matching authorship evidence.")
 
 
 class AcceptedStageIndex:
