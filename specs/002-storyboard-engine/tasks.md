@@ -374,12 +374,18 @@ final requirement acceptance.
 
 #### T036A - Narrative revision editing
 
-- [ ] T036A: Reconstruct and publish narrative edits with bound immutable authorship evidence.
+- [x] T036A: Reconstruct and publish narrative edits with bound immutable authorship evidence.
 - Dependencies: T036, T037, T038
 - Requirements: FR-024, FR-025, FR-026, FR-027, CL-009
 - Verification: A–E in [the approved amendment](amendments/t036a-narrative-revision-editing-v0.1.1.md).
 - Acceptance: The corrected pilot is technically verified and available as an unapproved revision. All amendment quality gates pass.
-- Status: In progress.
+- Status: Completed. The full regression passed 4,270 tests, including 3,668
+  Feature 001 tests. The final Storyboard run passed 603 tests with 96.406%
+  statement and 90.025% branch coverage. Ruff lint, canonical Ruff format,
+  strict Mypy and local Draft 2020-12 schema checks passed. The pilot was
+  published, verified and recovered with the same operation ID. All 570
+  catalogued historical evidence hashes matched after publication. See
+  `output/phase-j/t046-recorded-voice-candidate/t036a-pilot-verification.json`.
 
 #### T037 - Selective shot regeneration
 
@@ -475,6 +481,9 @@ final requirement acceptance.
   Two further briefs completed local generation but failed chronological
   review. Findings are recorded in the review files under
   `output/phase-j/t046-ordered-short` and `output/phase-j/t046-single-scene-playback`.
+  T036A subsequently published and verified the corrected, unapproved
+  revision `rev-bf8062fd201f4ebaa347f8bc9ec4cf21`. Human approval of its
+  exact content SHA-256 is pending.
 
 #### T047 - Final quality gates and requirement acceptance
 
