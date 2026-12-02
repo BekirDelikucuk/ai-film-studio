@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/legacy-visual-enrichment.schema.json",
+  "title": "LegacyVisualEnrichmentGroup",
+  "type": "object",
+  "properties": {
+    "results": {
+      "type": "array",
+      "items": {"$ref": "common.schema.json#/$defs/VisualEnrichment"},
+      "minItems": 1,
+      "maxItems": 2
+    }
+  },
+  "required": ["results"],
+  "additionalProperties": false
+}

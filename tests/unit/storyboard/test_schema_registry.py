@@ -126,3 +126,61 @@ def test_manual_shape_does_not_relax_provider_provenance(registry: Registry) -> 
     assert GenerationProvenance.model_validate(payload).accepted_attempt_id is None
     with pytest.raises(ValidationError, match="must be present together"):
         GenerationProvenance.model_validate({**payload, "provider_name": "ollama"})
+
+
+def test_generation_identity_contract_matches_runtime(registry: Registry) -> None:
+    from pydantic import ValidationError
+
+    from ai_film_studio.storyboard.application.operational_records import GenerationIdentity
+
+    payload = {
+        "schema_version": "1.0",
+        "canonicalization_version": "1.0",
+        "stage_kind": "shot_plan",
+        "stage_schema_version": "1.0",
+        "input_content_sha256": "a" * 64,
+        "dependency_content_sha256": [],
+        "provider_name": None,
+        "provider_version": None,
+        "model_digest": None,
+        "prompt_version": None,
+        "prompt_template_sha256": None,
+        "output_schema_sha256": None,
+        "effective_options": None,
+        "partition_ids": [],
+        "algorithm_version": "1.0",
+    }
+    validator = Draft202012Validator(SCHEMAS["generation-identity.schema.json"], registry=registry)
+    validator.validate(payload)
+    GenerationIdentity.model_validate(payload)
+    invalid = {**payload, "input_content_sha256": "not-a-digest"}
+    assert not validator.is_valid(invalid)
+    with pytest.raises(ValidationError):
+        GenerationIdentity.model_validate(invalid)
+
+
+def test_visual_persistence_contracts_are_distinct(registry: Registry) -> None:
+    from pydantic import ValidationError
+
+    from ai_film_studio.storyboard.application.visual_pipeline import (
+        VersionedVisualGroup,
+        VisualGroup,
+    )
+
+    fixture = Path(__file__).parents[2] / "fixtures/storyboard/legacy-visual-stage.json"
+    legacy = next(
+        payload
+        for reference, payload in json.loads(fixture.read_bytes()).items()
+        if reference.endswith("/content.json")
+    )
+    current = {**legacy, "schema_version": "1.0"}
+    for name, model, accepted, rejected in (
+        ("legacy-visual-enrichment", VisualGroup, legacy, current),
+        ("visual-enrichment", VersionedVisualGroup, current, legacy),
+    ):
+        validator = Draft202012Validator(SCHEMAS[f"{name}.schema.json"], registry=registry)
+        validator.validate(accepted)
+        assert model.model_validate(accepted).model_dump(mode="json") == accepted
+        assert not validator.is_valid(rejected)
+        with pytest.raises(ValidationError):
+            model.model_validate(rejected)

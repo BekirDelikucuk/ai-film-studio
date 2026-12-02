@@ -117,6 +117,13 @@ def test_full_fake_pipeline_for_distinct_briefs(
                     for shot in source["shots"]
                 ]
             }
+            if shots == 6 and request.stage_id == "visual-shot-003" and "correction" not in source:
+                value["results"][0]["visual_prompt"] = (
+                    f"A photorealistic light pattern in {title}, viewpoint shot-001."
+                )
+        validator = Draft202012Validator(request.output_schema)
+        validator.validate(value)
+        assert not validator.is_valid({**value, "unexpected": True})
         return GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
 
     provider.generate.side_effect = generate
@@ -145,6 +152,14 @@ def test_full_fake_pipeline_for_distinct_briefs(
     assert len(revision.sources.sources) == 5
     if shots == 6:
         cold_calls = provider.generate.await_count
+        visual_retries = [
+            call.args[0]
+            for call in provider.generate.await_args_list
+            if call.args[0].stage_id == "visual-shot-003"
+        ]
+        assert len(visual_retries) == 2
+        correction = json.loads(visual_retries[1].messages[1].content)["correction"]
+        assert "duplicates an earlier accepted prompt" in correction
         warm = asyncio.run(generation.generate(payload))
         assert warm.revision.content_sha256 == result.revision.content_sha256
         assert provider.generate.await_count == cold_calls
@@ -159,6 +174,15 @@ def test_full_fake_pipeline_for_distinct_briefs(
     registry = Registry().with_resources(
         (schema["$id"], Resource.from_contents(schema)) for schema in schemas.values()
     )
+    visual_schema = Draft202012Validator(
+        schemas["visual-enrichment.schema.json"], registry=registry
+    )
+    visual_paths = sorted((project / ".storyboard/stages").glob("*/visual-*/content.json"))
+    assert visual_paths
+    for path in visual_paths:
+        persisted = json.loads(path.read_bytes())
+        visual_schema.validate(persisted)
+        assert not visual_schema.is_valid({**persisted, "schema_version": "2.0"})
     for filename, document in (
         ("creative-storyboard.schema.json", revision.storyboard),
         ("creative-revision.schema.json", revision.metadata),

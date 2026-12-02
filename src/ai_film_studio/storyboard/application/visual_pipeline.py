@@ -1,7 +1,7 @@
 """Enrich a verified shot plan with unique visuals and assemble the storyboard."""
 
 from functools import partial
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, Field, JsonValue
 
@@ -25,13 +25,23 @@ from ai_film_studio.storyboard.prompts.proposal_schemas import build_proposal_sc
 
 
 class VisualGroup(StoryboardDocument):
-    """An ordered group of validated scene-compatible shot proposals."""
+    """The legacy results-only persistence envelope."""
 
     results: Annotated[
         tuple[VisualEnrichment, ...],
         Field(min_length=1, max_length=2),
         BeforeValidator(freeze_array),
     ]
+
+
+VISUAL_LEGACY_ALGORITHM = "1.0"
+VISUAL_VERSIONED_ALGORITHM = "1.1"
+
+
+class VersionedVisualGroup(VisualGroup):
+    """The current visual stage document."""
+
+    schema_version: Literal["1.0"]
 
 
 def validate_distinct_prompts(
@@ -67,7 +77,7 @@ def map_visual_group(data: object, expected: tuple[str, ...], prior_keys: set[st
                 "Visual proposal cannot change authoritative shot metadata."
             )
         results.append(VisualEnrichment.model_validate({**raw, "shot_id": shot_id}))
-    group = VisualGroup(results=tuple(results))
+    group = VersionedVisualGroup(schema_version="1.0", results=tuple(results))
     validate_distinct_prompts(group, expected, prior_keys)
     return group
 

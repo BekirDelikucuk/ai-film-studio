@@ -357,6 +357,8 @@ def test_storyboard_cli_uses_real_local_stores_with_a_fake_provider(
     generated = command("generate", "brief.json")
     revision = generated["revision"]
     revision_id = revision["revision_id"]
+    revision_path = project / revision["content_reference"]
+    original_bytes = revision_path.read_bytes()
     expected = ["--expected-content-sha256", revision["content_sha256"]]
     assert command("validate", revision["content_reference"])["valid"]
     inspected = command("inspect", revision_id)
@@ -372,6 +374,7 @@ def test_storyboard_cli_uses_real_local_stores_with_a_fake_provider(
     assert edited["parent_revision_id"] == revision_id
     regenerated = command("regenerate-shot", revision_id, "shot-001", *expected)
     assert regenerated["revision"]["parent_revision_id"] == revision_id
+    assert revision_path.read_bytes() == original_bytes
     assert run_cli(["storyboard", "resume", generated["job"]["job_id"], *root]) == 4
     capsys.readouterr()
     assert run_cli(["storyboard", "recover-resources"]) == 2

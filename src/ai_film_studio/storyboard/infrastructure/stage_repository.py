@@ -1,7 +1,7 @@
 """Immutable publication and independent verification of accepted stage evidence."""
 
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, cast
 
 from pydantic import ValidationError
 
@@ -13,6 +13,12 @@ from ai_film_studio.storyboard.application.operational_records import (
     GenerationProvenance,
     StageArtifact,
     is_provider_stage,
+)
+from ai_film_studio.storyboard.application.visual_pipeline import (
+    VISUAL_LEGACY_ALGORITHM,
+    VISUAL_VERSIONED_ALGORITHM,
+    VersionedVisualGroup,
+    VisualGroup,
 )
 from ai_film_studio.storyboard.domain.enums import AttemptOutcome, StageKind
 from ai_film_studio.storyboard.domain.errors import PersistenceError, ProtectedOutputError
@@ -108,6 +114,11 @@ class StageRepository:
         """Publish content and provenance before the complete stage manifest."""
         content = type(content).model_validate(content)
         provenance = GenerationProvenance.model_validate(provenance)
+        if kind is StageKind.VISUAL_ENRICHMENT and (
+            not isinstance(content, VersionedVisualGroup)
+            or provenance.algorithm_version != VISUAL_VERSIONED_ALGORITHM
+        ):
+            raise PersistenceError("New visual stages require the versioned persistence envelope.")
         content_digest = content_sha256(content)
         if provenance.output_content_sha256 != content_digest:
             raise PersistenceError("Stage content does not match its provenance hash.")
@@ -173,7 +184,19 @@ class StageRepository:
         ):
             raise PersistenceError("Stage provenance does not match the requested artifact.")
         attempt = self._accepted_attempt(provenance, kind)
-        content = self._read(content_ref, model_type)
+        if kind is StageKind.VISUAL_ENRICHMENT:
+            visual_type: type[VisualGroup]
+            if provenance.algorithm_version == VISUAL_VERSIONED_ALGORITHM:
+                visual_type = VersionedVisualGroup
+            elif provenance.algorithm_version == VISUAL_LEGACY_ALGORITHM:
+                visual_type = VisualGroup
+            else:
+                raise PersistenceError("Unsupported visual stage persistence algorithm.")
+            if not issubclass(visual_type, model_type):
+                raise PersistenceError("Visual stage envelope does not match the requested model.")
+            content = cast(Document, self._read(content_ref, visual_type))
+        else:
+            content = self._read(content_ref, model_type)
         if content_sha256(content) != artifact.content_sha256:
             raise PersistenceError("Stage content hash does not match the manifest.")
         return StageEvidence(

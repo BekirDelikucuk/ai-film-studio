@@ -1,18 +1,25 @@
 """Recovery verifies observations and preserves the prior uncertainty."""
 
 import asyncio
+import json
 from hashlib import sha256
 from importlib import import_module
 from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
+from jsonschema import Draft202012Validator
 from pydantic import ValidationError
+from referencing import Registry, Resource
 
-from ai_film_studio.storyboard.application.operational_records import ResourceRecovery
+from ai_film_studio.storyboard.application.operational_records import (
+    FailedResourceRecovery,
+    ResourceRecovery,
+)
 from ai_film_studio.storyboard.application.provider_ports import LoadedModel, ModelIdentity
 from ai_film_studio.storyboard.config import StoryboardSettings
 from ai_film_studio.storyboard.domain.errors import ProviderStateUncertain, ProviderUnavailable
+from ai_film_studio.storyboard.infrastructure.model_session import ResourceSession
 from ai_film_studio.storyboard.infrastructure.resource_coordination import (
     ResourceCoordinator,
     read_shared_json,
@@ -20,6 +27,18 @@ from ai_film_studio.storyboard.infrastructure.resource_coordination import (
 )
 
 SETTINGS = StoryboardSettings()
+
+
+def contract_validator(name: str) -> Draft202012Validator:
+    directory = Path(__file__).resolve().parents[3] / "specs/002-storyboard-engine/contracts"
+    schemas = {
+        path.name: json.loads(path.read_text(encoding="utf-8-sig"))
+        for path in directory.glob("*.schema.json")
+    }
+    registry = Registry().with_resources(
+        (schema["$id"], Resource.from_contents(schema)) for schema in schemas.values()
+    )
+    return Draft202012Validator(schemas[f"{name}.schema.json"], registry=registry)
 
 
 def recover(state: Path, fake, *, restarted: bool = True, quiescent: bool = True):
@@ -103,6 +122,18 @@ def test_success_archives_prior_state_before_unblocking(tmp_path: Path, uncertai
     assert evidence["loaded_models_count"] == 0
     preserved = next(tmp_path.glob("prior-session-*.json"))
     assert sha256(preserved.read_bytes()).hexdigest() == evidence["prior_session_sha256"]
+    session = json.loads(preserved.read_bytes())
+    for name, model, value in (
+        ("resource-session", ResourceSession, session),
+        ("resource-recovery", ResourceRecovery, evidence),
+    ):
+        validator = contract_validator(name)
+        validator.validate(value)
+        model.model_validate(value)
+        invalid = {**value, "unexpected": True}
+        assert not validator.is_valid(invalid)
+        with pytest.raises(ValidationError):
+            model.model_validate(invalid)
     assert list(tmp_path.glob("prior-uncertainty-*.json"))
     assert read_shared_json(tmp_path, "uncertainty.json") is None
     uncertain.unload_model.assert_not_awaited()
@@ -113,6 +144,10 @@ def test_success_archives_prior_state_before_unblocking(tmp_path: Path, uncertai
         recover(tmp_path, uncertain)
     assert "no unresolved model session" in str(caught.value.__cause__)
     uncertain.discover_model.assert_awaited_once()
+    assert [call[0] for call in uncertain.method_calls] == [
+        "discover_model",
+        "list_loaded_models",
+    ]
 
 
 @pytest.mark.parametrize("issue", ["unavailable", "loaded", "mismatch"])
@@ -133,6 +168,13 @@ def test_failed_recovery_keeps_uncertainty(tmp_path: Path, uncertain, issue: str
     failure = next(tmp_path.glob("recovery-*.json"))
     fields = read_shared_json(tmp_path, failure.name)
     assert isinstance(fields, dict)
+    validator = contract_validator("failed-recovery")
+    validator.validate(fields)
+    FailedResourceRecovery.model_validate(fields)
+    invalid = {**fields, "unexpected": True}
+    assert not validator.is_valid(invalid)
+    with pytest.raises(ValidationError):
+        FailedResourceRecovery.model_validate(invalid)
     if issue == "unavailable":
         assert fields["provider_version"] is None
         assert fields["observed_model_digest"] is None

@@ -25,6 +25,7 @@ from ai_film_studio.storyboard.application.provider_ports import (
     ModelIdentity,
 )
 from ai_film_studio.storyboard.application.retry_policy import RetryPolicy
+from ai_film_studio.storyboard.application.visual_pipeline import VISUAL_VERSIONED_ALGORITHM
 from ai_film_studio.storyboard.config import StoryboardSettings
 from ai_film_studio.storyboard.domain.enums import AttemptOutcome, StageKind
 from ai_film_studio.storyboard.domain.errors import (
@@ -136,7 +137,9 @@ class ProviderStageRunner:
             output_schema_sha256=content_sha256(schema),
             effective_options=options,
             partition_ids=partition_ids,
-            algorithm_version="1.0",
+            algorithm_version=(
+                VISUAL_VERSIONED_ALGORITHM if stage is StageKind.VISUAL_ENRICHMENT else "1.0"
+            ),
         )
         cached = self._store.reuse(label, identity, model_type)
         if cached is not None:

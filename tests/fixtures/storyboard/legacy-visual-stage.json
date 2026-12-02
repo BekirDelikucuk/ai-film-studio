@@ -1,0 +1,103 @@
+{
+  ".storyboard/stages/exec-f56111b31dbe43c08c78c16956d64086/visual-shot-001/stage-artifact.json": {
+    "content_sha256": "371731ad60c8df96f750df9125e74b8fa0ace81d8cff2a947182dd1bdc700d60",
+    "created_at": "2026-12-02T16:20:22.807190Z",
+    "dependency_content_sha256": [
+      "76ed2bb925b8b664f44a3546d165428ad70d3735ce4b8113c57e85430e37581c",
+      "3403932153b8fe780dbfb8b00ab644fce3c9ce4a4a4d25f52d779a71353a3f3b",
+      "ad3c61a834c4cad323aead8dcd1aad3e325434b04ab9ce05023ff33f2d8d94af",
+      "8ffed8e5af8ea3cbfbadd87e2b79e83aae575235dd2971919729f5f95dba2123",
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "document_reference": ".storyboard/stages/exec-f56111b31dbe43c08c78c16956d64086/visual-shot-001/content.json",
+    "generation_key_sha256": "aad8677b251cc0d1df051e0365b34a86200bbe84f7bce0e9a7bb66b0817eb088",
+    "provenance_reference": ".storyboard/provenance/exec-f56111b31dbe43c08c78c16956d64086/visual-shot-001.json",
+    "schema_version": "1.0",
+    "stage_id": "visual-shot-001",
+    "stage_kind": "visual_enrichment"
+  },
+  ".storyboard/provenance/exec-f56111b31dbe43c08c78c16956d64086/visual-shot-001.json": {
+    "accepted_attempt_id": "attempt-2193a75dcf4a4e69bd0956eb0a7b3ccc",
+    "algorithm_version": "1.0",
+    "created_at": "2026-12-02T16:20:22.807190Z",
+    "dependency_content_sha256": [
+      "76ed2bb925b8b664f44a3546d165428ad70d3735ce4b8113c57e85430e37581c",
+      "3403932153b8fe780dbfb8b00ab644fce3c9ce4a4a4d25f52d779a71353a3f3b",
+      "ad3c61a834c4cad323aead8dcd1aad3e325434b04ab9ce05023ff33f2d8d94af",
+      "8ffed8e5af8ea3cbfbadd87e2b79e83aae575235dd2971919729f5f95dba2123",
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "effective_options": {
+      "keep_alive_seconds": 120,
+      "num_ctx": 4096,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0.2
+    },
+    "execution_id": "exec-f56111b31dbe43c08c78c16956d64086",
+    "generation_key_sha256": "aad8677b251cc0d1df051e0365b34a86200bbe84f7bce0e9a7bb66b0817eb088",
+    "input_content_sha256": "fa937cce97cc53b81023a7a1f5dbd2527a889d96819e8f8e23369570ea250dfe",
+    "model_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+    "model_name": "llama3.2:latest",
+    "output_content_sha256": "371731ad60c8df96f750df9125e74b8fa0ace81d8cff2a947182dd1bdc700d60",
+    "output_schema_version": "1.0",
+    "prompt_version": "visual-enrichment-1.1",
+    "provider_name": "ollama",
+    "provider_version": "0.40.18",
+    "schema_version": "1.0",
+    "stage_id": "visual-shot-001"
+  },
+  ".storyboard/stages/exec-f56111b31dbe43c08c78c16956d64086/visual-shot-001/content.json": {
+    "results": [
+      {
+        "camera_motion": "pan_left",
+        "composition": "Emma stands alone in the observatory, gazing up at the recording on a computer screen.",
+        "shot_id": "shot-001",
+        "visual_prompt": "Emma, looking up at the screen with a mix of fascination and concern."
+      }
+    ]
+  },
+  ".storyboard/attempts/attempt-2193a75dcf4a4e69bd0956eb0a7b3ccc.json": {
+    "attempt_id": "attempt-2193a75dcf4a4e69bd0956eb0a7b3ccc",
+    "attempt_number": 1,
+    "completed_at": "2026-12-02T16:20:22.771802Z",
+    "diagnostic_reference": null,
+    "diagnostic_truncated": false,
+    "effective_options": {
+      "keep_alive_seconds": 120,
+      "num_ctx": 4096,
+      "num_predict": 512,
+      "seed": 42,
+      "temperature": 0.2
+    },
+    "execution_id": "exec-f56111b31dbe43c08c78c16956d64086",
+    "outcome": "accepted",
+    "provider_metrics": {
+      "done_reason": "stop",
+      "eval_count": 70,
+      "eval_duration": 2265521000,
+      "load_duration": 1020775,
+      "prompt_eval_count": 385,
+      "prompt_eval_duration": 334401000,
+      "total_duration": 2632122987,
+      "wall_seconds": 2.875
+    },
+    "provider_state_uncertain": false,
+    "request_identity_sha256": "481e88b835e6b172297c99a6d71adbf3e209c4bc9e0480d4e5b2f2253ac6cee1",
+    "response_byte_count": 275,
+    "response_sha256": "20514f244897f86d3e90fcb1a90ddc6300634bac475293598ce64b6e4f0b64c1",
+    "stage_id": "visual-shot-001",
+    "started_at": "2026-12-02T16:20:19.893242Z",
+    "validation_errors": []
+  },
+  ".storyboard/cache/aad8677b251cc0d1df051e0365b34a86200bbe84f7bce0e9a7bb66b0817eb088.json": {
+    "accepted_request_sha256": "481e88b835e6b172297c99a6d71adbf3e209c4bc9e0480d4e5b2f2253ac6cee1",
+    "artifact_content_sha256": "371731ad60c8df96f750df9125e74b8fa0ace81d8cff2a947182dd1bdc700d60",
+    "artifact_reference": ".storyboard/stages/exec-f56111b31dbe43c08c78c16956d64086/visual-shot-001/stage-artifact.json",
+    "created_at": "2026-12-02T16:20:22.904630Z",
+    "generation_key_sha256": "aad8677b251cc0d1df051e0365b34a86200bbe84f7bce0e9a7bb66b0817eb088",
+    "provenance_reference": ".storyboard/provenance/exec-f56111b31dbe43c08c78c16956d64086/visual-shot-001.json",
+    "schema_version": "1.0",
+    "updated_at": "2026-12-02T16:20:22.904630Z"
+  }
+}

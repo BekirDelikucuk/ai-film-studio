@@ -26,6 +26,7 @@ from ai_film_studio.storyboard.domain.errors import (
         "validate",
         "inspect",
         "edit",
+        "edit-narrative",
         "approve",
         "resume",
         "regenerate-shot",
@@ -105,3 +106,56 @@ def test_invalid_project_root_is_an_input_error(tmp_path: Path, capsys) -> None:
     missing = str(tmp_path / "missing")
     assert run_cli(["storyboard", "inspect", "not-an-id", "--project-root", missing]) == 2
     assert "INVALID_INPUT" in capsys.readouterr().err
+
+
+def test_narrative_edit_requires_operation_id(tmp_path: Path, capsys) -> None:
+    assert (
+        run_cli(
+            [
+                "storyboard",
+                "edit-narrative",
+                "rev-" + "a" * 32,
+                "request.json",
+                "--project-root",
+                str(tmp_path),
+                "--expected-content-sha256",
+                "b" * 64,
+            ]
+        )
+        == 2
+    )
+    assert "--operation-id" in capsys.readouterr().err
+
+
+def test_cancelled_generation_has_storyboard_exit_code(tmp_path: Path, monkeypatch, capsys) -> None:
+    import json
+    from types import SimpleNamespace
+
+    from ai_film_studio.storyboard.infrastructure.project_storage import ProjectStorage
+
+    module = import_module("ai_film_studio.storyboard.interfaces.cli")
+    generate = AsyncMock(side_effect=GenerationCancelled("Cancelled by operator."))
+    factory = SimpleNamespace(
+        storage=ProjectStorage,
+        generation=lambda _: SimpleNamespace(generate=generate),
+    )
+    monkeypatch.setattr(module, "_factory", lambda: factory)
+    (tmp_path / "brief.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0",
+                "episode_id": "pilot",
+                "title": "Signal",
+                "premise": "A light turns on.",
+                "genre": "Drama",
+                "tone": "Tense",
+                "language": "en",
+                "target_duration_frames": 120,
+                "target_shot_count": 1,
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert run_cli(["storyboard", "generate", "brief.json", "--project-root", str(tmp_path)]) == 130
+    assert "CANCELLED" in capsys.readouterr().err
+    generate.assert_awaited_once()

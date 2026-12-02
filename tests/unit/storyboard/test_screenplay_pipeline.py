@@ -267,3 +267,42 @@ def test_visual_pipeline_rejects_cross_group_duplicates_before_acceptance() -> N
     assert stages.rejected == 1
     assert [shot.shot_id for shot in result.shots] == ["shot-001", "shot-002"]
     assert result.total_duration_frames == 120
+
+
+def test_new_visual_group_has_versioned_persistence_envelope() -> None:
+    from ai_film_studio.storyboard.application.visual_pipeline import map_visual_group
+
+    proposal = {
+        "results": [
+            {
+                "visual_prompt": "A photorealistic still of rain crossing the observatory windows.",
+                "composition": "Wide shot of the observatory.",
+                "camera_motion": "static",
+            }
+        ]
+    }
+    content = map_visual_group(proposal, ("shot-001",), set()).model_dump(mode="json")
+    assert content["schema_version"] == "1.0"
+    assert content["results"][0]["shot_id"] == "shot-001"
+
+
+@pytest.mark.parametrize("change", [{"schema_version": "2.0"}, {"extra": "no"}, {"results": []}])
+def test_versioned_visual_stage_rejects_invalid_envelopes(change: dict[str, object]) -> None:
+    from pydantic import ValidationError
+
+    from ai_film_studio.storyboard.application.visual_pipeline import VersionedVisualGroup
+
+    content = {
+        "schema_version": "1.0",
+        "results": [
+            {
+                "shot_id": "shot-001",
+                "composition": "Wide shot.",
+                "camera_motion": "static",
+                "visual_prompt": "A photorealistic still of the observatory in the rain.",
+            }
+        ],
+        **change,
+    }
+    with pytest.raises(ValidationError):
+        VersionedVisualGroup.model_validate(content)

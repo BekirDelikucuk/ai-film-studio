@@ -6,6 +6,11 @@ from ai_film_studio.storyboard.application.operational_records import (
     GenerationIdentity,
     GenerationProvenance,
 )
+from ai_film_studio.storyboard.application.visual_pipeline import (
+    VISUAL_LEGACY_ALGORITHM,
+    VISUAL_VERSIONED_ALGORITHM,
+)
+from ai_film_studio.storyboard.domain.enums import StageKind
 from ai_film_studio.storyboard.domain.errors import PersistenceError
 from ai_film_studio.storyboard.domain.validation import StoryboardDocument
 from ai_film_studio.storyboard.infrastructure.generation_cache import GenerationCache
@@ -50,13 +55,24 @@ class ExecutionStageStore:
             if origin is None:
                 continue
             evidence = self._accepted.recover(origin, stage_id, identity, model_type)
+            matched_identity = identity
+            if (
+                evidence is None
+                and self._prior_execution_id is not None
+                and identity.stage_kind is StageKind.VISUAL_ENRICHMENT
+                and identity.algorithm_version == VISUAL_VERSIONED_ALGORITHM
+            ):
+                matched_identity = identity.model_copy(
+                    update={"algorithm_version": VISUAL_LEGACY_ALGORITHM}
+                )
+                evidence = self._accepted.recover(origin, stage_id, matched_identity, model_type)
             if evidence is not None:
                 selected = next(
                     stage
                     for stage in self._accepted.read(origin).stages
                     if stage.stage_id == stage_id
                 )
-                self._publish_progress(selected, identity, model_type)
+                self._publish_progress(selected, matched_identity, model_type)
                 return evidence.content
         hit = self._cache.lookup(identity, model_type, enabled=self._use_cache)
         if hit is None or hit.artifact.stage_id != stage_id:

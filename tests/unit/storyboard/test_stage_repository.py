@@ -359,3 +359,108 @@ def test_interrupted_stage_is_incomplete_until_all_evidence_exists(
         assert not target.exists()
     accepted = repo.publish_stage(StageKind.EPISODE_BRIEF, doc, evidence)
     assert repo.read_stage(accepted, StageKind.EPISODE_BRIEF, EpisodeBrief) == doc
+
+
+def test_archived_visual_identity_cache_and_resume(tmp_path: Path) -> None:
+    from ai_film_studio.storyboard.application.content_identity import canonical_json
+    from ai_film_studio.storyboard.application.operational_records import AcceptedStage
+    from ai_film_studio.storyboard.application.visual_pipeline import (
+        VersionedVisualGroup,
+        VisualGroup,
+    )
+    from ai_film_studio.storyboard.infrastructure.execution_stage_store import ExecutionStageStore
+    from ai_film_studio.storyboard.infrastructure.job_repository import JobRepository
+    from ai_film_studio.storyboard.infrastructure.revision_repository import AcceptedStageIndex
+    from ai_film_studio.storyboard.prompts.proposal_schemas import build_proposal_schema
+    from ai_film_studio.storyboard.prompts.registry import get_prompt
+
+    fixture = Path(__file__).parents[2] / "fixtures/storyboard/legacy-visual-stage.json"
+    archived = json.loads(fixture.read_bytes())
+    storage = ProjectStorage(tmp_path)
+    for reference, payload in archived.items():
+        storage.publish_json(reference, payload)
+    artifact_ref, artifact = next(
+        (name, data) for name, data in archived.items() if name.endswith("/stage-artifact.json")
+    )
+    old = GenerationProvenance.model_validate(archived[artifact["provenance_reference"]])
+    kind = StageKind.VISUAL_ENRICHMENT
+    identity = GenerationIdentity(
+        schema_version="1.0",
+        canonicalization_version="1.0",
+        stage_kind=kind,
+        stage_schema_version=old.output_schema_version,
+        input_content_sha256=old.input_content_sha256,
+        dependency_content_sha256=old.dependency_content_sha256,
+        provider_name=old.provider_name,
+        provider_version=old.provider_version,
+        model_digest=old.model_digest,
+        prompt_version=old.prompt_version,
+        prompt_template_sha256=content_sha256(get_prompt(kind).messages({})[0].content),
+        output_schema_sha256=content_sha256(build_proposal_schema(kind, group_count=1)),
+        effective_options=old.effective_options,
+        partition_ids=("shot-001",),
+        algorithm_version="1.0",
+    )
+    assert identity.generation_key() == artifact["generation_key_sha256"]
+    current = identity.model_copy(update={"algorithm_version": "1.1"})
+    assert current.generation_key() != identity.generation_key()
+    accepted = AcceptedStage(
+        stage_id=old.stage_id,
+        source_execution_id=old.execution_id,
+        artifact_reference=artifact_ref,
+        generation_key_sha256=identity.generation_key(),
+        content_sha256=old.output_content_sha256,
+    )
+    stages = repository(tmp_path)
+    visual = stages.read_stage(accepted, kind, VisualGroup)
+    assert "schema_version" not in visual.model_dump()
+    assert (
+        content_sha256(visual) == "371731ad60c8df96f750df9125e74b8fa0ace81d8cff2a947182dd1bdc700d60"
+    )
+    with pytest.raises(PersistenceError, match="require the versioned"):
+        stages.publish_stage(kind, visual, old)
+    indices = AcceptedStageIndex(storage, stages)
+    indices.record(old.execution_id, accepted, identity, VisualGroup)
+    jobs = JobRepository(storage)
+    job = jobs.create(brief())
+    cached = cache(tmp_path)
+    assert cached.lookup(identity, VisualGroup).content == visual
+    assert cached.lookup(current, VisualGroup) is None
+    changes = (
+        {"model_digest": "e" * 64},
+        {"prompt_version": "other"},
+        {"effective_options": old.effective_options.model_copy(update={"seed": 17})},
+    )
+    for change in changes:
+        incompatible = identity.model_copy(update=change)
+        assert cached.lookup(incompatible, VisualGroup) is None
+        assert indices.recover(old.execution_id, old.stage_id, incompatible, VisualGroup) is None
+    resumed = ExecutionStageStore(
+        stages,
+        indices,
+        jobs,
+        cached,
+        execution_id=job.execution_id,
+        prior_execution_id=old.execution_id,
+        use_cache=False,
+    )
+    assert resumed.reuse(old.stage_id, current, VisualGroup) == visual
+    assert resumed.reuse(old.stage_id, current, VisualGroup) == visual
+    assert indices.read(job.execution_id).stages == (accepted,)
+    assert all(storage.read_bytes(name) == canonical_json(data) for name, data in archived.items())
+    with pytest.raises(PersistenceError, match="does not match the requested model"):
+        stages.read_stage(accepted, kind, VersionedVisualGroup)
+    provenance_path = storage.resolve(artifact["provenance_reference"])
+    provenance_path.write_bytes(canonical_json(old.model_copy(update={"algorithm_version": "2.0"})))
+    with pytest.raises(PersistenceError, match="Unsupported visual stage"):
+        stages.read_stage(accepted, kind, VisualGroup)
+    provenance_path.write_bytes(canonical_json(old))
+    path = storage.resolve(artifact["document_reference"])
+    path.write_bytes(b'{"results":[],"results":[]}')
+    with pytest.raises(PersistenceError, match="Invalid project JSON"):
+        stages.read_stage(accepted, kind, VisualGroup)
+    changed = visual.model_dump(mode="json")
+    changed["results"][0]["composition"] = "A different composition."
+    path.write_bytes(canonical_json(changed))
+    with pytest.raises(PersistenceError, match="hash does not match"):
+        resumed.reuse(old.stage_id, current, VisualGroup)
