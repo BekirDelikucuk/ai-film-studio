@@ -444,11 +444,11 @@ final requirement acceptance.
 
 #### T045 - Complete disconnected generation acceptance
 
-- [ ] T045: Execute the full local generation pipeline with external network connectivity disabled under operator control.
+- [x] T045: Execute the full local generation pipeline with external network connectivity disabled under operator control.
 - Dependencies: T044
 - Test groups: TS-012, TS-015
 - Acceptance: Real outline, scene allocation, screenplay and visual generation succeed; native exit code, logs and cleanup are verified.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package L - Final Acceptance and Release
