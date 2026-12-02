@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/publication-intent.schema.json",
+  "title": "Revision Publication Intent",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "job_id": {
+      "$ref": "generation-job.schema.json#/properties/job_id"
+    },
+    "execution_id": {
+      "$ref": "generation-job.schema.json#/properties/execution_id"
+    },
+    "revision_id": {
+      "$ref": "creative-revision.schema.json#/properties/revision_id"
+    },
+    "content_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "source_manifest_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "status": {
+      "enum": [
+        "reserved",
+        "published"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "schema_version",
+    "job_id",
+    "execution_id",
+    "revision_id",
+    "content_sha256",
+    "source_manifest_sha256",
+    "status",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false
+}

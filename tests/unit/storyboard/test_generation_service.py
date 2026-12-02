@@ -1,0 +1,376 @@
+"""Technical generation and finalization with a fake local provider."""
+
+import asyncio
+import json
+from importlib import import_module
+from pathlib import Path
+from unittest.mock import AsyncMock
+
+import pytest
+
+from ai_film_studio.storyboard.application.provider_ports import GenerationResponse, ModelIdentity
+from ai_film_studio.storyboard.config import StoryboardSettings
+from ai_film_studio.storyboard.domain.enums import JobStatus
+from ai_film_studio.storyboard.domain.errors import PersistenceError, RevisionCommittedError
+from ai_film_studio.storyboard.infrastructure.project_storage import ProjectStorage
+from ai_film_studio.storyboard.infrastructure.resource_coordination import ResourceCoordinator
+
+BRIEF = {
+    "schema_version": "1.0",
+    "episode_id": "pilot",
+    "title": "Signal",
+    "premise": "A light turns on.",
+    "genre": "Drama",
+    "tone": "Tense",
+    "language": "en",
+    "target_duration_frames": 120,
+    "target_shot_count": 1,
+}
+OUTPUTS = [
+    {
+        "title": "Signal",
+        "logline": "A light turns on.",
+        "synopsis": "An empty hut lights up.",
+        "characters": [],
+        "locations": [
+            {
+                "name": "Hut",
+                "description": "Radio hut",
+                "visual_details": "",
+                "lighting": "",
+                "atmosphere": "",
+            }
+        ],
+        "story_beats": [{"phase": "beginning", "summary": "A light turns on."}],
+    },
+    {
+        "scenes": [
+            {
+                "beat_indices": [0],
+                "location_index": 0,
+                "character_indices": [],
+                "scene_purpose": "Reveal the hut.",
+            }
+        ]
+    },
+    {"scenes": [{"action": "A light turns on.", "emotional_state": "", "speech": []}]},
+    {
+        "results": [
+            {
+                "visual_prompt": "A remote radio hut glows in an approaching storm.",
+                "composition": "Wide shot",
+                "camera_motion": "static",
+            }
+        ]
+    },
+]
+
+
+def service(tmp_path: Path, fake):
+    module = import_module("ai_film_studio.storyboard.infrastructure.generation_backend")
+    project = tmp_path / "project"
+    project.mkdir()
+    settings = StoryboardSettings()
+    fake.discover_model.return_value = ModelIdentity(
+        provider_name="fake",
+        provider_version="1.0",
+        model_name=settings.model,
+        model_digest=settings.model_digest,
+    )
+    fake.list_loaded_models.return_value = ()
+    return module.build_generation_service(
+        ProjectStorage(project), ResourceCoordinator(tmp_path / "shared"), fake, settings
+    )
+
+
+def test_complete_generation_follows_technical_state_without_creative_approval(
+    tmp_path: Path,
+) -> None:
+    fake = AsyncMock()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in OUTPUTS
+    ]
+    result = asyncio.run(service(tmp_path, fake).generate(BRIEF))
+    assert result.job.status == JobStatus.COMPLETED
+    assert result.job.committed_revision_id == result.revision.revision_id
+    assert fake.generate.await_count == 4
+    approvals = tmp_path / "project" / "creative" / "approvals"
+    assert not approvals.exists()
+    assert (tmp_path / "project" / result.revision.content_reference).is_file()
+
+
+def test_invalid_brief_never_acquires_model_resources(tmp_path: Path) -> None:
+    fake = AsyncMock()
+    with pytest.raises(ValueError):
+        asyncio.run(service(tmp_path, fake).generate({**BRIEF, "target_shot_count": 24}))
+    fake.discover_model.assert_not_awaited()
+
+
+def test_resume_after_commit_does_not_generate_again(tmp_path: Path, monkeypatch) -> None:
+    from ai_film_studio.storyboard.infrastructure.revision_repository import RevisionRepository
+
+    fake = AsyncMock()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in OUTPUTS
+    ]
+    generation = service(tmp_path, fake)
+
+    def fail_after_commit(*args) -> None:
+        raise PersistenceError("Simulated failure before intent finalization.")
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(RevisionRepository, "_finish", fail_after_commit)
+        with pytest.raises(RevisionCommittedError) as failure:
+            asyncio.run(generation.generate(BRIEF))
+
+    jobs = tmp_path / "project" / ".storyboard" / "jobs"
+    job_id = next(jobs.iterdir()).name
+    result = asyncio.run(generation.resume(job_id))
+    assert result.job.status is JobStatus.COMPLETED
+    assert result.revision.revision_id == failure.value.revision_id
+    assert fake.generate.await_count == 4
+    assert len(list((tmp_path / "project" / "creative" / "revisions").iterdir())) == 1
+
+
+def test_manual_edit_creates_unapproved_revision_and_preserves_original(tmp_path: Path) -> None:
+    module = import_module("ai_film_studio.storyboard.infrastructure.revision_editing")
+    fake = AsyncMock()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in OUTPUTS
+    ]
+    generation = service(tmp_path, fake)
+    result = asyncio.run(generation.generate(BRIEF))
+    root = tmp_path / "project"
+    storage = ProjectStorage(root)
+    editor = module.RevisionEditor(storage, ResourceCoordinator(tmp_path / "shared"))
+    source = storage.read_json(result.revision.content_reference)
+    changed = json.loads(json.dumps(source))
+    changed["shots"][0]["composition"] = "Close shot"
+    revision = editor.edit(
+        result.revision.revision_id, changed, expected_content_sha256=result.revision.content_sha256
+    )
+    assert revision.parent_revision_id == result.revision.revision_id
+    assert revision.revision_id != result.revision.revision_id
+    assert storage.read_json(result.revision.content_reference) == source
+    assert storage.read_json(revision.content_reference)["shots"][0]["composition"] == "Close shot"
+    assert fake.generate.await_count == 4
+    assert not (root / "creative" / "approvals").exists()
+
+
+def test_manual_retiming_binds_a_new_shot_plan(tmp_path: Path) -> None:
+    module = import_module("ai_film_studio.storyboard.infrastructure.revision_editing")
+    fake = AsyncMock()
+    alternate = {
+        "visual_prompt": "A close view of the radio receiver against a dark wooden wall.",
+        "composition": "Close shot",
+        "camera_motion": "static",
+    }
+    output = [*OUTPUTS[:-1], {"results": [*OUTPUTS[-1]["results"], alternate]}]
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in output
+    ]
+    result = asyncio.run(service(tmp_path, fake).generate({**BRIEF, "target_shot_count": 2}))
+    root = tmp_path / "project"
+    storage = ProjectStorage(root)
+    editor = module.RevisionEditor(storage, ResourceCoordinator(tmp_path / "shared"))
+    source = storage.read_json(result.revision.content_reference)
+    edited = json.loads(json.dumps(source))
+    edited["shots"][0]["duration_frames"] = 50
+    edited["shots"][1]["duration_frames"] = 70
+    revision = editor.edit(
+        result.revision.revision_id,
+        edited,
+        expected_content_sha256=result.revision.content_sha256,
+    )
+    actual = storage.read_json(revision.content_reference)
+    assert [shot["duration_frames"] for shot in actual["shots"]] == [50, 70]
+    assert actual["shot_plan_content_sha256"] != source["shot_plan_content_sha256"]
+    assert storage.read_json(result.revision.content_reference) == source
+
+
+def test_selective_regeneration_uses_fresh_inference_and_a_new_revision(tmp_path: Path) -> None:
+    module = import_module("ai_film_studio.storyboard.infrastructure.shot_regeneration")
+    fake = AsyncMock()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in [*OUTPUTS, OUTPUTS[-1]]
+    ]
+    base = asyncio.run(service(tmp_path, fake).generate(BRIEF))
+    root = tmp_path / "project"
+    storage = ProjectStorage(root)
+    regenerater = module.ShotRegenerator(
+        storage, ResourceCoordinator(tmp_path / "shared"), fake, StoryboardSettings()
+    )
+    result = asyncio.run(
+        regenerater.regenerate(
+            base.revision.revision_id,
+            "shot-001",
+            expected_content_sha256=base.revision.content_sha256,
+        )
+    )
+    assert result.revision.revision_id != base.revision.revision_id
+    assert result.revision.parent_revision_id == base.revision.revision_id
+    assert result.identical_content
+    assert fake.generate.await_count == 5
+    assert not (root / "creative" / "approvals").exists()
+
+
+def test_approval_is_explicit_immutable_and_does_not_transfer(tmp_path: Path) -> None:
+    module = import_module("ai_film_studio.storyboard.infrastructure.revision_approval")
+    editor_module = import_module("ai_film_studio.storyboard.infrastructure.revision_editing")
+    fake = AsyncMock()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in OUTPUTS
+    ]
+    generated = asyncio.run(service(tmp_path, fake).generate(BRIEF))
+    storage = ProjectStorage(tmp_path / "project")
+    coordinator = ResourceCoordinator(tmp_path / "shared")
+    approvals = module.RevisionApproval(storage, coordinator)
+    revision = generated.revision
+    from ai_film_studio.storyboard.domain.errors import (
+        CreativeValidationError,
+        ProtectedOutputError,
+    )
+
+    with pytest.raises(CreativeValidationError):
+        approvals.approve(
+            revision.revision_id, expected_content_sha256=revision.content_sha256, confirm=False
+        )
+    with pytest.raises(ProtectedOutputError):
+        approvals.approve(revision.revision_id, expected_content_sha256="f" * 64, confirm=True)
+    approved = approvals.approve(
+        revision.revision_id,
+        expected_content_sha256=revision.content_sha256,
+        confirm=True,
+        note="Reviewed.",
+    )
+    assert (
+        approvals.approve(
+            revision.revision_id,
+            expected_content_sha256=revision.content_sha256,
+            confirm=True,
+            note="Reviewed.",
+        )
+        == approved
+    )
+    with pytest.raises(ProtectedOutputError):
+        approvals.approve(
+            revision.revision_id,
+            expected_content_sha256=revision.content_sha256,
+            confirm=True,
+            note="Different.",
+        )
+    editor = editor_module.RevisionEditor(storage, coordinator)
+    child = editor.edit(
+        revision.revision_id,
+        storage.read_json(revision.content_reference),
+        expected_content_sha256=revision.content_sha256,
+    )
+    assert approvals.status(revision.revision_id) == approved
+    assert approvals.status(child.revision_id) is None
+    manifest = storage.read_json(f"creative/revisions/{child.revision_id}/sources.json")
+    corrupt = storage.resolve(manifest["sources"][0]["document_reference"])
+    corrupt.write_bytes(b"{}")
+    with pytest.raises(PersistenceError):
+        approvals.approve(
+            child.revision_id, expected_content_sha256=child.content_sha256, confirm=True
+        )
+    assert fake.generate.await_count == 4
+
+
+def test_storyboard_cli_uses_real_local_stores_with_a_fake_provider(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    from ai_film_studio.interfaces.cli_runtime import run_cli
+    from ai_film_studio.storyboard.bootstrap import StoryboardFactory
+
+    module = import_module("ai_film_studio.storyboard.interfaces.cli")
+    settings = StoryboardSettings()
+    fake = AsyncMock()
+    fake.discover_model.return_value = ModelIdentity(
+        provider_name="fake",
+        provider_version="1.0",
+        model_name=settings.model,
+        model_digest=settings.model_digest,
+    )
+    fake.list_loaded_models.return_value = ()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in [*OUTPUTS, OUTPUTS[-1]]
+    ]
+    state = tmp_path / "appdata"
+    project = tmp_path / "project"
+    state.mkdir()
+    project.mkdir()
+    factory = StoryboardFactory(local_appdata=str(state), provider_factory=lambda _: fake)
+    monkeypatch.setattr(module, "_factory", lambda: factory)
+    (project / "brief.json").write_text(json.dumps(BRIEF), encoding="utf-8")
+    root = ["--project-root", str(project)]
+
+    def command(*args):
+        assert run_cli(["storyboard", *args, *root]) == 0
+        return json.loads(capsys.readouterr().out)
+
+    assert command("validate", "brief.json")["valid"]
+    generated = command("generate", "brief.json")
+    revision = generated["revision"]
+    revision_id = revision["revision_id"]
+    expected = ["--expected-content-sha256", revision["content_sha256"]]
+    assert command("validate", revision["content_reference"])["valid"]
+    assert command("inspect", revision_id)["approval"] is None
+    assert command("approve", revision_id, *expected, "--confirm")["revision_id"] == revision_id
+    edited = command("edit", revision_id, revision["content_reference"], *expected)
+    assert edited["parent_revision_id"] == revision_id
+    regenerated = command("regenerate-shot", revision_id, "shot-001", *expected)
+    assert regenerated["revision"]["parent_revision_id"] == revision_id
+    assert run_cli(["storyboard", "resume", generated["job"]["job_id"], *root]) == 4
+    capsys.readouterr()
+    assert run_cli(["storyboard", "recover-resources"]) == 2
+    assert fake.generate.await_count == 5
+
+
+@pytest.mark.parametrize("boundary", ["accepted_index", "progress", "cache"])
+def test_resume_at_ordered_stage_publication_boundaries(
+    tmp_path: Path, monkeypatch, boundary: str
+) -> None:
+    fake = AsyncMock()
+    fake.generate.side_effect = [
+        GenerationResponse(content=json.dumps(value).encode(), done_reason="stop")
+        for value in [OUTPUTS[0], *(OUTPUTS if boundary == "accepted_index" else OUTPUTS[1:])]
+    ]
+    generation = service(tmp_path, fake)
+    replace = ProjectStorage.replace_json
+    failed = False
+
+    def fail_once(storage, reference, record):
+        nonlocal failed
+        target = (
+            (boundary == "accepted_index" and reference.endswith("accepted-stages.json"))
+            or (
+                boundary == "progress"
+                and "story-outline" in getattr(record, "accepted_stage_ids", ())
+                and getattr(record, "status", None) is JobStatus.GENERATING
+            )
+            or (boundary == "cache" and reference.startswith(".storyboard/cache/"))
+        )
+        if target and not failed:
+            failed = True
+            raise PersistenceError("Injected stage publication interruption.")
+        return replace(storage, reference, record)
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(ProjectStorage, "replace_json", fail_once)
+        with pytest.raises(PersistenceError):
+            asyncio.run(generation.generate(BRIEF))
+
+    jobs_dir = tmp_path / "project" / ".storyboard" / "jobs"
+    job_id = next(jobs_dir.iterdir()).name
+    result = asyncio.run(generation.resume(job_id))
+    assert result.job.status is JobStatus.COMPLETED
+    assert result.job.prior_execution_id is not None
+    assert fake.generate.await_count == (5 if boundary == "accepted_index" else 4)

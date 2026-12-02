@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/accepted-stages.schema.json",
+  "title": "Accepted Stage Index",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "execution_id": {
+      "$ref": "generation-job.schema.json#/properties/execution_id"
+    },
+    "stages": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "properties": {
+          "stage_id": {
+            "$ref": "common.schema.json#/$defs/Identifier"
+          },
+          "source_execution_id": {
+            "$ref": "generation-job.schema.json#/properties/execution_id"
+          },
+          "artifact_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$",
+            "not": {
+              "pattern": "(?:^|/)\\.{1,2}(?:/|$)|//|/$|[\\r\\n]"
+            }
+          },
+          "generation_key_sha256": {
+            "$ref": "common.schema.json#/$defs/Sha256"
+          },
+          "content_sha256": {
+            "$ref": "common.schema.json#/$defs/Sha256"
+          }
+        },
+        "required": [
+          "stage_id",
+          "source_execution_id",
+          "artifact_reference",
+          "generation_key_sha256",
+          "content_sha256"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "execution_id",
+    "stages"
+  ],
+  "additionalProperties": false
+}

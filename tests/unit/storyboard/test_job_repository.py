@@ -1,0 +1,84 @@
+"""Logical job snapshots, resume history and terminal protection."""
+
+from importlib import import_module
+from pathlib import Path
+
+import pytest
+
+from ai_film_studio.storyboard.domain.enums import JobStatus, ResourceState
+from ai_film_studio.storyboard.domain.episode_brief import EpisodeBrief
+from ai_film_studio.storyboard.domain.errors import PersistenceError, ProtectedOutputError
+from ai_film_studio.storyboard.infrastructure.project_storage import ProjectStorage
+
+
+def repo(root: Path):
+    module = import_module("ai_film_studio.storyboard.infrastructure.job_repository")
+    return module.JobRepository(ProjectStorage(root))
+
+
+def brief(title: str = "Pilot") -> EpisodeBrief:
+    return EpisodeBrief(
+        schema_version="1.0",
+        episode_id="pilot",
+        title=title,
+        premise="A signal arrives.",
+        genre="Drama",
+        tone="Tense",
+        language="en",
+        target_duration_frames=120,
+        target_shot_count=1,
+    )
+
+
+def test_resume_creates_a_new_execution_from_the_immutable_brief(tmp_path: Path) -> None:
+    jobs = repo(tmp_path)
+    first = jobs.create(brief())
+    jobs.transition(first.execution_id, JobStatus.FAILED)
+    with pytest.raises(PersistenceError, match="immutable job brief"):
+        jobs.resume(first.job_id, expected_brief=brief("Changed"))
+    second = jobs.resume(first.job_id)
+    assert second.execution_id != first.execution_id
+    assert second.prior_execution_id == first.execution_id
+    assert second.brief_content_sha256 == first.brief_content_sha256
+    assert jobs.read_brief(first.job_id) == brief()
+    history = jobs.read_history(first.job_id)
+    assert [item.execution_id for item in history.executions] == [
+        first.execution_id,
+        second.execution_id,
+    ]
+    assert jobs.read_execution(first.execution_id).status is JobStatus.FAILED
+
+
+def test_rejects_skipped_and_terminal_transitions(tmp_path: Path) -> None:
+    jobs = repo(tmp_path)
+    job = jobs.create(brief())
+    with pytest.raises(PersistenceError):
+        jobs.transition(job.execution_id, JobStatus.GENERATING)
+    jobs.transition(job.execution_id, JobStatus.VALIDATING)
+    jobs.transition(job.execution_id, JobStatus.CANCELLED)
+    with pytest.raises(ProtectedOutputError):
+        jobs.transition(job.execution_id, JobStatus.VALIDATING)
+
+
+def test_completion_requires_committed_revision_and_resolved_resources(tmp_path: Path) -> None:
+    jobs = repo(tmp_path)
+    job = jobs.create(brief())
+    for status in (
+        JobStatus.VALIDATING,
+        JobStatus.GENERATING,
+        JobStatus.ASSEMBLING,
+        JobStatus.VERIFYING,
+    ):
+        jobs.transition(job.execution_id, status)
+    with pytest.raises(PersistenceError):
+        jobs.transition(job.execution_id, JobStatus.COMPLETED)
+    revision = "rev-" + "a" * 32
+    finished = jobs.transition(
+        job.execution_id,
+        JobStatus.COMPLETED,
+        committed_revision_id=revision,
+        resource_state=ResourceState.RELEASED,
+    )
+    assert finished.committed_revision_id == revision
+    with pytest.raises(ProtectedOutputError, match="Completed jobs"):
+        jobs.resume(job.job_id)

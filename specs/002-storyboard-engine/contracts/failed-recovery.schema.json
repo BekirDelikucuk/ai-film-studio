@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/failed-recovery.schema.json",
+  "title": "Failed Resource Recovery Evidence",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "recovery_id": {
+      "$ref": "resource-recovery.schema.json#/properties/recovery_id"
+    },
+    "prior_session_id": {
+      "anyOf": [
+        {
+          "$ref": "resource-recovery.schema.json#/properties/prior_session_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prior_execution_id": {
+      "anyOf": [
+        {
+          "$ref": "generation-job.schema.json#/properties/execution_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expected_model_digest": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_model_digest": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provider_version": {
+      "anyOf": [
+        {
+          "$ref": "resource-recovery.schema.json#/properties/provider_version"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "loaded_models_count": {
+      "anyOf": [
+        {
+          "$ref": "resource-recovery.schema.json#/properties/loaded_models_count"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "shared_lock_acquired": {
+      "type": "boolean"
+    },
+    "operator_confirmed_restart": {
+      "type": "boolean"
+    },
+    "operator_confirmed_clients_quiescent": {
+      "type": "boolean"
+    },
+    "error_category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "\\S"
+    },
+    "diagnostic": {
+      "$ref": "resource-recovery.schema.json#/properties/diagnostic"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "schema_version",
+    "recovery_id",
+    "prior_session_id",
+    "prior_execution_id",
+    "expected_model_digest",
+    "observed_model_digest",
+    "provider_version",
+    "loaded_models_count",
+    "shared_lock_acquired",
+    "operator_confirmed_restart",
+    "operator_confirmed_clients_quiescent",
+    "error_category",
+    "diagnostic",
+    "created_at"
+  ],
+  "additionalProperties": false
+}

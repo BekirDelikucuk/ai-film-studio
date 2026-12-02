@@ -62,377 +62,377 @@ final requirement acceptance.
 
 #### T001 - Repository and implementation preflight
 
-- [ ] T001: Verify the approved design checkpoint, inspect existing package boundaries and establish the renderer regression baseline. Review any proposed development dependencies.
+- [x] T001: Verify the approved design checkpoint, inspect existing package boundaries and establish the renderer regression baseline. Review any proposed development dependencies.
 - Dependencies: None; design approval gate applies.
 - Test groups: TS-014
 - Acceptance: Design authorization and checkpoint verified; existing renderer baseline recorded; no unapproved dependency added.
-- Status: Pending.
+- Status: Completed.
 
 #### T002 - Storyboard package foundation
 
-- [ ] T002: Create the storyboard bounded context, common errors, enums, typed configuration and dependency boundaries.
+- [x] T002: Create the storyboard bounded context, common errors, enums, typed configuration and dependency boundaries.
 - Dependencies: T001
 - Test groups: TS-001, TS-002, TS-014
 - Acceptance: Package imports without network access; domain imports remain independent of infrastructure and CLI.
-- Status: Pending.
+- Status: Completed.
 
 #### T003 - Strict JSON codec and schema verification
 
-- [ ] T003: Implement bounded strict JSON parsing, text normalization and local schema registry verification using an approved development validation dependency when required.
+- [x] T003: Implement bounded strict JSON parsing, text normalization and local schema registry verification using an approved development validation dependency when required.
 - Dependencies: T002
 - Test groups: TS-001, TS-002, TS-008
 - Acceptance: All 24 schemas pass Draft 2020-12 meta-validation; invalid UTF-8, duplicate keys and invalid numeric representations are rejected.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package B - Creative Document Models
 
 #### T004 - EpisodeBrief model
 
-- [ ] T004: Implement strict EpisodeBrief fields, defaults, safe identifiers and frame-to-shot capacity validation.
+- [x] T004: Implement strict EpisodeBrief fields, defaults, safe identifiers and frame-to-shot capacity validation.
 - Dependencies: T003
 - Test groups: TS-001, TS-002
 - Acceptance: Valid boundary fixtures pass; invalid combinations fail before any provider call.
-- Status: Pending.
+- Status: Completed.
 
 #### T005 - Story outline and creative inventory models
 
-- [ ] T005: Implement CharacterProfile, LocationProfile, StoryBeat and StoryOutline with immutable validated relationships.
+- [x] T005: Implement CharacterProfile, LocationProfile, StoryBeat and StoryOutline with immutable validated relationships.
 - Dependencies: T003, T004
 - Test groups: TS-002
 - Acceptance: Duplicate identifiers and invalid inventory structures are rejected; positive and negative schema fixtures pass.
-- Status: Pending.
+- Status: Completed.
 
 #### T006 - Screenplay and speech models
 
-- [ ] T006: Implement SpeechItem, ScreenplayScene, ScreenplayDraft and strict speaker/source relationship validation.
+- [x] T006: Implement SpeechItem, ScreenplayScene, ScreenplayDraft and strict speaker/source relationship validation.
 - Dependencies: T005
 - Test groups: TS-002, TS-004
 - Acceptance: Narration, dialogue, silent content and offscreen speech obey the approved domain contract.
-- Status: Pending.
+- Status: Completed.
 
 #### T007 - Shot plan and visual enrichment models
 
-- [ ] T007: Implement SceneAllocation, PlannedShot, ShotPlan and VisualEnrichment domain contracts.
+- [x] T007: Implement SceneAllocation, PlannedShot, ShotPlan and VisualEnrichment domain contracts.
 - Dependencies: T005, T006
 - Test groups: TS-002, TS-003, TS-004
 - Acceptance: Invalid references, frame limits and unsupported camera motions fail strict validation.
-- Status: Pending.
+- Status: Completed.
 
 #### T008 - Creative storyboard and revision models
 
-- [ ] T008: Implement CreativeShot, CreativeStoryboard, CreativeRevision and ApprovalRecord models.
+- [x] T008: Implement CreativeShot, CreativeStoryboard, CreativeRevision and ApprovalRecord models.
 - Dependencies: T007
 - Test groups: TS-002, TS-004, TS-013
 - Acceptance: Complete creative documents validate without fake media paths; approval metadata remains separate from content.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package C - Deterministic Planning
 
 #### T009 - Scene allocation validation and mapping
 
-- [ ] T009: Map provider scene proposals to authoritative scene IDs, validate actual index ranges and ordered story beat coverage.
+- [x] T009: Map provider scene proposals to authoritative scene IDs, validate actual index ranges and ordered story beat coverage.
 - Dependencies: T005, T007
 - Test groups: TS-003
 - Acceptance: One-shot and multi-scene plans work without benchmark-specific hardcoding; invalid allocations are rejected.
-- Status: Pending.
+- Status: Completed.
 
 #### T010 - Exact frame and shot allocation
 
-- [ ] T010: Implement quotient-and-remainder shot and frame allocation, stable identifiers and approved manual timing adjustment rules.
+- [x] T010: Implement quotient-and-remainder shot and frame allocation, stable identifiers and approved manual timing adjustment rules.
 - Dependencies: T007, T009
 - Test groups: TS-003
 - Acceptance: Every valid supported frame budget is allocated exactly; the pilot contains six 240-frame shots.
-- Status: Pending.
+- Status: Completed.
 
 #### T011 - Deterministic speech placement
 
-- [ ] T011: Implement ordered whole-item speech allocation, word capacity checks and live-character visibility constraints.
+- [x] T011: Implement ordered whole-item speech allocation, word capacity checks and live-character visibility constraints.
 - Dependencies: T006, T010
 - Test groups: TS-004
 - Acceptance: Every accepted speech item is preserved exactly once; impossible placements produce actionable errors.
-- Status: Pending.
+- Status: Completed.
 
 #### T012 - Creative assembly and relationship validation
 
-- [ ] T012: Assemble authoritative creative documents and verify source relationships, timing, speech and normalized prompt uniqueness.
+- [x] T012: Assemble authoritative creative documents and verify source relationships, timing, speech and normalized prompt uniqueness.
 - Dependencies: T008, T009, T010, T011
 - Test groups: TS-002, TS-003, TS-004
 - Acceptance: Valid complete fixtures assemble deterministically; inconsistent content and duplicate prompts are rejected.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package D - Local Ollama Adapter
 
 #### T013 - Provider-neutral application ports
 
-- [ ] T013: Define typed provider requests, responses, generation options, model identities and operational error categories.
+- [x] T013: Define typed provider requests, responses, generation options, model identities and operational error categories.
 - Dependencies: T002, T008, T012
 - Test groups: TS-005, TS-008
 - Acceptance: Fake provider implementations satisfy typed contracts without requiring Ollama or a GPU.
-- Status: Pending.
+- Status: Completed.
 
 #### T014 - Local Ollama discovery and identity verification
 
-- [ ] T014: Implement local version, tags, show and loaded-model inspection with strict endpoint and digest verification.
+- [x] T014: Implement local version, tags, show and loaded-model inspection with strict endpoint and digest verification.
 - Dependencies: T013
 - Test groups: TS-005, TS-012
 - Acceptance: Mock HTTP tests reject unauthorized endpoints, redirects, missing models and digest mismatches.
-- Status: Pending.
+- Status: Completed.
 
 #### T015 - Bounded structured generation transport
 
-- [ ] T015: Implement asynchronous HTTP transport, phase timeouts, hard client deadlines and bounded response reading.
+- [x] T015: Implement asynchronous HTTP transport, phase timeouts, hard client deadlines and bounded response reading.
 - Dependencies: T003, T013, T014
 - Test groups: TS-005, TS-007
 - Acceptance: Mock transport tests verify request shape, byte limits and deadline enforcement without external access.
-- Status: Pending.
+- Status: Completed.
 
 #### T016 - Provider response parsing and classification
 
-- [ ] T016: Validate provider envelopes and structured content; classify completion, invalid output and uncertain transport.
+- [x] T016: Validate provider envelopes and structured content; classify completion, invalid output and uncertain transport.
 - Dependencies: T015
 - Test groups: TS-005, TS-007, TS-008
 - Acceptance: Malformed, incomplete and oversized responses are rejected; available provider metrics retain correct units.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package E - Prompt and Context Management
 
 #### T017 - Versioned prompt registry
 
-- [ ] T017: Create trusted prompt templates for outline, scene allocation, screenplay groups and visual enrichment.
+- [x] T017: Create trusted prompt templates for outline, scene allocation, screenplay groups and visual enrichment.
 - Dependencies: T013, T016
 - Test groups: TS-006, TS-008
 - Acceptance: Templates have stable identities; creative input cannot modify provider destinations or application permissions.
-- Status: Pending.
+- Status: Completed.
 
 #### T018 - Dynamic provider proposal schemas
 
-- [ ] T018: Build compact self-contained request schemas with exact response counts and actual allowed reference ranges.
+- [x] T018: Build compact self-contained request schemas with exact response counts and actual allowed reference ranges.
 - Dependencies: T009, T013, T017
 - Test groups: TS-002, TS-005, TS-006
 - Acceptance: Provider schemas omit authoritative metadata and reject unexpected output count or invalid reference indices.
-- Status: Pending.
+- Status: Completed.
 
 #### T019 - Context admission policy
 
-- [ ] T019: Implement the reconciled conservative context admission policy with input, output and safety reservations.
+- [x] T019: Implement the reconciled conservative context admission policy with input, output and safety reservations.
 - Dependencies: T015, T017, T018
 - Test groups: TS-006
 - Acceptance: Admission boundary tests pass; oversized essential context is rejected without silent truncation.
-- Status: Pending.
+- Status: Completed.
 
 #### T020 - Deterministic request partitioning
 
-- [ ] T020: Construct bounded ordered screenplay and visual groups, preserving essential continuity and stable partition identity.
+- [x] T020: Construct bounded ordered screenplay and visual groups, preserving essential continuity and stable partition identity.
 - Dependencies: T009, T018, T019
 - Test groups: TS-003, TS-006
 - Acceptance: Two-item and single-item partition tests pass; no required scene or shot is omitted or duplicated.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package F - Retry and Resource Management
 
 #### T021 - Bounded retry policy
 
-- [ ] T021: Implement recoverable-output classification, three-attempt limits, repeated rejection identity and correction feedback.
+- [x] T021: Implement recoverable-output classification, three-attempt limits, repeated rejection identity and correction feedback.
 - Dependencies: T016, T019
 - Test groups: TS-007
 - Acceptance: Repeated invalid output stops early; uncertain failures never trigger automatic inference retries.
-- Status: Pending.
+- Status: Completed.
 
 #### T022 - Execution deadlines and cancellation
 
-- [ ] T022: Implement monotonic execution scheduling deadlines, cancellation handling and bounded cleanup budgets.
+- [x] T022: Implement monotonic execution scheduling deadlines, cancellation handling and bounded cleanup budgets.
 - Dependencies: T015, T021
 - Test groups: TS-007, TS-011
 - Acceptance: No new requests start after cancellation or deadline expiry; remaining request budgets are enforced.
-- Status: Pending.
+- Status: Completed.
 
 #### T023 - Cross-process resource coordination
 
-- [ ] T023: Implement shared Windows resource locking, project write locks and the shared state directory policy.
+- [x] T023: Implement shared Windows resource locking, project write locks and the shared state directory policy.
 - Dependencies: T002, T003, T013
 - Test groups: TS-009, TS-012
 - Acceptance: Independent process contention tests pass; lock acquisition is bounded and lock ordering is consistent.
-- Status: Pending.
+- Status: Completed.
 
 #### T024 - Persistent resource session lifecycle
 
-- [ ] T024: Implement durable active-session and request-in-flight records, owned model residency and verified unloading.
+- [x] T024: Implement durable active-session and request-in-flight records, owned model residency and verified unloading.
 - Dependencies: T014, T016, T022, T023
 - Test groups: TS-007, TS-012
 - Acceptance: Session evidence precedes inference; abandoned sessions and failed cleanup block subsequent inference.
-- Status: Pending.
+- Status: Completed.
 
 #### T025 - Operator-assisted resource recovery
 
-- [ ] T025: Implement uncertainty inspection, operator assertions, model verification and preserved recovery diagnostics.
+- [x] T025: Implement uncertainty inspection, operator assertions, model verification and preserved recovery diagnostics.
 - Dependencies: T014, T023, T024
 - Test groups: TS-012
 - Acceptance: Failed recovery leaves resources blocked; successful recovery follows the approved cooperative trust model.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package G - Persistence and Recovery
 
 #### T026 - Canonical content identity and operational models
 
-- [ ] T026: Implement canonical serialization, generation identities, attempt records, provenance and repository metadata models.
+- [x] T026: Implement canonical serialization, generation identities, attempt records, provenance and repository metadata models.
 - Dependencies: T003, T008, T013, T018
 - Test groups: TS-002, TS-008
 - Acceptance: Canonical reference vectors pass; generation intent and actual request identities remain distinguishable.
-- Status: Pending.
+- Status: Completed.
 
 #### T027 - Authorized storage and atomic publication
 
-- [ ] T027: Implement bounded project path resolution, mutable atomic writes and immutable no-overwrite publication primitives.
+- [x] T027: Implement bounded project path resolution, mutable atomic writes and immutable no-overwrite publication primitives.
 - Dependencies: T003, T023, T026
 - Test groups: TS-009
 - Acceptance: Traversal and unsafe paths are rejected; failure injection preserves previously committed content.
-- Status: Pending.
+- Status: Completed.
 
 #### T028 - Stage and attempt repositories
 
-- [ ] T028: Implement attempt diagnostics, accepted content, provenance and complete stage manifests with scoped artifact references.
+- [x] T028: Implement attempt diagnostics, accepted content, provenance and complete stage manifests with scoped artifact references.
 - Dependencies: T026, T027
 - Test groups: TS-008, TS-009, TS-011
 - Acceptance: Incomplete publications are never accepted as recoverable stages; prior execution references resolve correctly.
-- Status: Pending.
+- Status: Completed.
 
 #### T029 - Generation cache and compatibility verification
 
-- [ ] T029: Implement generation intent indexes, strict cache verification, dependency invalidation and bounded corruption evidence.
+- [x] T029: Implement generation intent indexes, strict cache verification, dependency invalidation and bounded corruption evidence.
 - Dependencies: T026, T028
 - Test groups: TS-008, TS-010
 - Acceptance: Cold, warm, no-cache and invalidation tests pass; protected revisions remain unchanged.
-- Status: Pending.
+- Status: Completed.
 
 #### T030 - Logical job and execution repositories
 
-- [ ] T030: Implement original brief snapshots, execution history, legal state transitions and committed revision tracking.
+- [x] T030: Implement original brief snapshots, execution history, legal state transitions and committed revision tracking.
 - Dependencies: T026, T027, T028
 - Test groups: TS-009, TS-011
 - Acceptance: Terminal history remains protected; incompatible input or illegal state transitions are rejected.
-- Status: Pending.
+- Status: Completed.
 
 #### T031 - Creative revision repository and recovery service
 
-- [ ] T031: Implement immutable revision publication, source document resolution and recovery of verified stages and revisions.
+- [x] T031: Implement immutable revision publication, source document resolution and recovery of verified stages and revisions.
 - Dependencies: T027, T028, T029, T030
 - Test groups: TS-009, TS-011, TS-013
 - Acceptance: Crash recovery preserves prior accepted content and does not duplicate an already committed revision.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package H - Generation Orchestration
 
 #### T032 - Outline and scene allocation orchestration
 
-- [ ] T032: Coordinate validated brief, provider session, outline generation, scene allocation and stage persistence.
+- [x] T032: Coordinate validated brief, provider session, outline generation, scene allocation and stage persistence.
 - Dependencies: T009, T020, T021, T024, T028, T029, T030
 - Test groups: TS-005, TS-006, TS-007, TS-015
 - Acceptance: Fake provider generation produces valid general-purpose outline and scene allocation artifacts.
-- Status: Pending.
+- Status: Completed.
 
 #### T033 - Screenplay and shot planning orchestration
 
-- [ ] T033: Generate ordered screenplay groups, assemble the screenplay and construct the deterministic authoritative shot plan.
+- [x] T033: Generate ordered screenplay groups, assemble the screenplay and construct the deterministic authoritative shot plan.
 - Dependencies: T010, T011, T020, T032
 - Test groups: TS-003, TS-004, TS-006, TS-015
 - Acceptance: Scene ordering, speech placement and total frame budgets remain correct across partitioned requests.
-- Status: Pending.
+- Status: Completed.
 
 #### T034 - Visual enrichment and storyboard assembly
 
-- [ ] T034: Generate bounded visual groups, resolve duplicate prompt failures within the reconciled retry policy and assemble content.
+- [x] T034: Generate bounded visual groups, resolve duplicate prompt failures within the reconciled retry policy and assemble content.
 - Dependencies: T012, T020, T021, T029, T033
 - Test groups: TS-002, TS-006, TS-007, TS-015
 - Acceptance: Complete fake-provider storyboards validate; accepted unaffected groups survive recoverable failures.
-- Status: Pending.
+- Status: Completed.
 
 #### T035 - Complete generation and technical finalization
 
-- [ ] T035: Integrate generation, revision publication, cleanup, resume and technical completion into one application service.
+- [x] T035: Integrate generation, revision publication, cleanup, resume and technical completion into one application service.
 - Dependencies: T022, T024, T025, T031, T034
 - Test groups: TS-007, TS-009, TS-011, TS-012, TS-015
 - Acceptance: Complete generation and interrupted recovery pass; technical completion never implies creative approval.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package I - Review and Approval
 
 #### T036 - Manual creative revision editing
 
-- [ ] T036: Implement approved manual editing and timing adjustment behavior using the reconciled source-document workflow.
+- [x] T036: Implement approved manual editing and timing adjustment behavior using the reconciled source-document workflow.
 - Dependencies: T010, T011, T012, T031
 - Test groups: TS-009, TS-013
 - Acceptance: Edits produce validated unapproved revisions and preserve all historical protected content.
-- Status: Pending.
+- Status: Completed.
 
 #### T037 - Selective shot regeneration
 
-- [ ] T037: Implement single-shot visual regeneration with fresh inference, preserved authoritative metadata and provenance.
+- [x] T037: Implement single-shot visual regeneration with fresh inference, preserved authoritative metadata and provenance.
 - Dependencies: T020, T021, T024, T031, T034
 - Test groups: TS-010, TS-012, TS-013
 - Acceptance: Only selected creative shot fields may change; the new revision never inherits approval.
-- Status: Pending.
+- Status: Completed.
 
 #### T038 - Explicit creative approval service
 
-- [ ] T038: Implement exact revision and content hash confirmation, immutable approval records and approval status resolution.
+- [x] T038: Implement exact revision and content hash confirmation, immutable approval records and approval status resolution.
 - Dependencies: T008, T026, T031, T036, T037
 - Test groups: TS-008, TS-009, TS-013, TS-016
 - Acceptance: Stale or mismatched confirmation is rejected; valid approval requires explicit authorization.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package J - CLI Integration
 
 #### T039 - Production dependency composition
 
-- [ ] T039: Build the dependency factory, typed runtime configuration and lazy provider construction.
+- [x] T039: Build the dependency factory, typed runtime configuration and lazy provider construction.
 - Dependencies: T025, T035, T036, T037, T038
 - Test groups: TS-005, TS-012, TS-014
 - Acceptance: Non-inference operations require no provider connection; production wiring satisfies the application ports.
-- Status: Pending.
+- Status: Completed.
 
 #### T040 - Storyboard CLI command group
 
-- [ ] T040: Implement all eight approved storyboard CLI commands, arguments, explicit confirmations and exit mappings.
+- [x] T040: Implement all eight approved storyboard CLI commands, arguments, explicit confirmations and exit mappings.
 - Dependencies: T039
 - Test groups: TS-013, TS-014
 - Acceptance: CLI integration tests verify all commands and actionable errors without breaking existing renderer commands.
-- Status: Pending.
+- Status: Completed.
 
 #### T041 - CLI diagnostics and quickstart documentation
 
-- [ ] T041: Document exact local command usage, storage layout, error diagnostics, committed output and recovery procedures.
+- [x] T041: Document exact local command usage, storage layout, error diagnostics, committed output and recovery procedures.
 - Dependencies: T040
 - Test groups: TS-009, TS-011, TS-014
 - Acceptance: Documented commands pass fake-provider smoke tests; no unsupported behavior is advertised.
-- Status: Pending.
+- Status: Completed.
 
 
 ### Package K - Integration Acceptance
 
 #### T042 - Complete deterministic integration acceptance
 
-- [ ] T042: Execute complete fake-provider end-to-end, boundary, failure-injection, persistence and recovery scenarios.
+- [x] T042: Execute complete fake-provider end-to-end, boundary, failure-injection, persistence and recovery scenarios.
 - Dependencies: T035, T036, T037, T038, T041
 - Test groups: TS-001, TS-002, TS-003, TS-004, TS-005, TS-006, TS-007, TS-008, TS-009, TS-010, TS-011, TS-012, TS-013, TS-014, TS-015
 - Acceptance: All mandatory deterministic scenarios have executed passing evidence or an explicitly unresolved blocker.
-- Status: Pending.
+- Status: Completed.
 
 #### T043 - Feature 001 renderer regression
 
-- [ ] T043: Run the existing renderer regression and verify accepted renderer contracts and the released pilot evidence.
+- [x] T043: Run the existing renderer regression and verify accepted renderer contracts and the released pilot evidence.
 - Dependencies: T040, T042
 - Test groups: TS-014
 - Acceptance: Existing renderer behavior remains compatible; no unexplained regression is accepted.
-- Status: Pending.
+- Status: Completed.
 
 #### T044 - Real provider calibration and hardware acceptance
 

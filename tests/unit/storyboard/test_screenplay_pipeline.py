@@ -1,0 +1,145 @@
+"""Exercise partitioned screenplay groups and authoritative speech placement."""
+
+import asyncio
+from importlib import import_module
+
+from ai_film_studio.storyboard.application.outline_pipeline import OutlineStages
+from ai_film_studio.storyboard.application.provider_ports import GenerationOptions
+from ai_film_studio.storyboard.application.scene_mapping import map_scene_allocation
+from ai_film_studio.storyboard.domain.episode_brief import EpisodeBrief
+from ai_film_studio.storyboard.domain.story_outline import StoryOutline
+
+
+class FakeStages:
+    def options_for(self, stage):
+        return GenerationOptions(
+            num_ctx=4096, num_predict=1024, temperature=0.2, seed=42, keep_alive_seconds=120
+        )
+
+    async def generate(self, stage, transform, **kwargs):
+        return transform(
+            {
+                "scenes": [
+                    {
+                        "action": "The light turns on.",
+                        "emotional_state": "",
+                        "speech": [
+                            {
+                                "kind": "narration",
+                                "speaker_index": None,
+                                "source": "voiceover",
+                                "text": "A signal.",
+                            }
+                        ],
+                    }
+                    for _ in kwargs["partition_ids"]
+                ]
+            }
+        )
+
+
+def outline_fixture() -> OutlineStages:
+    brief = EpisodeBrief(
+        schema_version="1.0",
+        episode_id="pilot",
+        title="Signal",
+        premise="A door opens.",
+        genre="Drama",
+        tone="Tense",
+        language="en",
+        target_duration_frames=120,
+        target_shot_count=2,
+    )
+    outline = StoryOutline.model_validate(
+        {
+            "schema_version": "1.0",
+            "episode_id": "pilot",
+            "title": "Signal",
+            "language": "en",
+            "logline": "A signal.",
+            "synopsis": "A door opens.",
+            "characters": [],
+            "locations": [
+                {
+                    "location_id": "hut",
+                    "name": "Hut",
+                    "description": "A radio hut",
+                    "visual_details": "",
+                    "lighting": "",
+                    "atmosphere": "",
+                }
+            ],
+            "story_beats": [
+                {"beat_id": f"beat-{i}", "phase": "beginning", "summary": "A light turns on."}
+                for i in (1, 2)
+            ],
+        }
+    )
+    from ai_film_studio.storyboard.application.content_identity import content_sha256
+
+    allocation = map_scene_allocation(
+        {
+            "scenes": [
+                {
+                    "beat_indices": [i],
+                    "location_index": 0,
+                    "character_indices": [],
+                    "scene_purpose": "Reveal a signal.",
+                }
+                for i in (0, 1)
+            ],
+        },
+        brief,
+        outline,
+        brief_content_sha256=content_sha256(brief),
+        outline_content_sha256=content_sha256(outline),
+    )
+    return OutlineStages(brief, outline, allocation)
+
+
+def test_screenplay_builds_ordered_scene_and_unique_speech_ids() -> None:
+    module = import_module("ai_film_studio.storyboard.application.screenplay_pipeline")
+    result = asyncio.run(module.generate_screenplay_and_plan(outline_fixture(), FakeStages()))
+    assert [scene.scene_id for scene in result.screenplay.scenes] == ["scene-001", "scene-002"]
+    assert [shot.duration_frames for shot in result.plan.shots] == [60, 60]
+    assert len({shot.speech[0].speech_id for shot in result.plan.shots}) == 2
+
+
+def test_visual_pipeline_rejects_cross_group_duplicates_before_acceptance() -> None:
+    from ai_film_studio.storyboard.domain.errors import CreativeValidationError
+
+    screenplay = import_module("ai_film_studio.storyboard.application.screenplay_pipeline")
+    visual = import_module("ai_film_studio.storyboard.application.visual_pipeline")
+    source = outline_fixture()
+    planned = asyncio.run(screenplay.generate_screenplay_and_plan(source, FakeStages()))
+
+    class VisualStages(FakeStages):
+        rejected = 0
+
+        async def generate(self, stage, transform, **kwargs):
+            text = "A remote radio hut under storm clouds and a bright moon."
+
+            def proposal(prompt):
+                return {
+                    "results": [
+                        {
+                            "composition": "Wide shot",
+                            "visual_prompt": prompt,
+                            "camera_motion": "static",
+                        }
+                    ]
+                }
+
+            if kwargs["partition_ids"] == ("shot-002",):
+                try:
+                    transform(proposal(text.upper().replace(" ", "  ")))
+                except CreativeValidationError:
+                    self.rejected += 1
+                text = "The radio receiver glows against a dark interior wall."
+            return transform(proposal(text))
+
+    stages = VisualStages()
+    result = asyncio.run(visual.generate_visual_storyboard(source, planned, stages))
+    assert stages.rejected == 1
+    assert [shot.shot_id for shot in result.shots] == ["shot-001", "shot-002"]
+    assert result.total_duration_frames == 120

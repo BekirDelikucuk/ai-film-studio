@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-film-studio.invalid/schemas/storyboard/1.0/sources.schema.json",
+  "title": "Revision Source Manifest",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "$ref": "common.schema.json#/$defs/SchemaVersion"
+    },
+    "revision_id": {
+      "$ref": "creative-revision.schema.json#/properties/revision_id"
+    },
+    "episode_id": {
+      "$ref": "common.schema.json#/$defs/Identifier"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 5,
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "episode_brief"
+            },
+            "document_reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$",
+              "not": {
+                "pattern": "(?:^|/)\\.{1,2}(?:/|$)|//|/$|[\\r\\n]"
+              }
+            },
+            "content_sha256": {
+              "$ref": "common.schema.json#/$defs/Sha256"
+            }
+          },
+          "required": [
+            "kind",
+            "document_reference",
+            "content_sha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "story_outline"
+            },
+            "document_reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$",
+              "not": {
+                "pattern": "(?:^|/)\\.{1,2}(?:/|$)|//|/$|[\\r\\n]"
+              }
+            },
+            "content_sha256": {
+              "$ref": "common.schema.json#/$defs/Sha256"
+            }
+          },
+          "required": [
+            "kind",
+            "document_reference",
+            "content_sha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "scene_allocation"
+            },
+            "document_reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$",
+              "not": {
+                "pattern": "(?:^|/)\\.{1,2}(?:/|$)|//|/$|[\\r\\n]"
+              }
+            },
+            "content_sha256": {
+              "$ref": "common.schema.json#/$defs/Sha256"
+            }
+          },
+          "required": [
+            "kind",
+            "document_reference",
+            "content_sha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "screenplay"
+            },
+            "document_reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$",
+              "not": {
+                "pattern": "(?:^|/)\\.{1,2}(?:/|$)|//|/$|[\\r\\n]"
+              }
+            },
+            "content_sha256": {
+              "$ref": "common.schema.json#/$defs/Sha256"
+            }
+          },
+          "required": [
+            "kind",
+            "document_reference",
+            "content_sha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "shot_plan"
+            },
+            "document_reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$",
+              "not": {
+                "pattern": "(?:^|/)\\.{1,2}(?:/|$)|//|/$|[\\r\\n]"
+              }
+            },
+            "content_sha256": {
+              "$ref": "common.schema.json#/$defs/Sha256"
+            }
+          },
+          "required": [
+            "kind",
+            "document_reference",
+            "content_sha256"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "items": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "revision_id",
+    "episode_id",
+    "sources"
+  ],
+  "additionalProperties": false
+}

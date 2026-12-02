@@ -1,0 +1,181 @@
+"""Mocked lifecycle tests for durable model ownership."""
+
+import asyncio
+from importlib import import_module
+from pathlib import Path
+from unittest.mock import AsyncMock
+
+import pytest
+
+from ai_film_studio.storyboard.application.execution_budget import ExecutionBudget
+from ai_film_studio.storyboard.application.provider_ports import (
+    GenerationRequest,
+    GenerationResponse,
+    LoadedModel,
+    ModelIdentity,
+)
+from ai_film_studio.storyboard.config import StoryboardSettings
+from ai_film_studio.storyboard.domain.errors import ProviderStateUncertain, ResourceBusyError
+from ai_film_studio.storyboard.infrastructure.resource_coordination import (
+    ResourceCoordinator,
+    read_shared_json,
+    replace_shared_json,
+)
+
+SETTINGS = StoryboardSettings()
+EXECUTION = "exec-" + "a" * 32
+ATTEMPT = "attempt-" + "a" * 32
+MODEL = ModelIdentity(
+    provider_name="fake",
+    provider_version="1.0",
+    model_name=SETTINGS.model,
+    model_digest=SETTINGS.model_digest,
+)
+LOADED = LoadedModel(model_name=MODEL.model_name, model_digest=MODEL.model_digest)
+
+
+def request() -> GenerationRequest:
+    return GenerationRequest.model_validate(
+        {
+            "stage_id": "outline",
+            "execution_id": EXECUTION,
+            "model_name": MODEL.model_name,
+            "expected_model_digest": MODEL.model_digest,
+            "prompt_template_version": "1.0",
+            "messages": [{"role": "user", "content": "Outline"}],
+            "output_schema": {"type": "object"},
+            "options": {
+                "num_ctx": 4096,
+                "num_predict": 512,
+                "temperature": 0.2,
+                "seed": 42,
+                "keep_alive_seconds": 120,
+            },
+            "deadline_seconds": 60,
+        }
+    )
+
+
+def provider():
+    fake = AsyncMock()
+    fake.discover_model.return_value = MODEL
+    fake.list_loaded_models.return_value = ()
+    fake.generate.return_value = GenerationResponse(content=b"{}", done_reason="stop")
+    return fake
+
+
+def open_session(state: Path, fake):
+    module = import_module("ai_film_studio.storyboard.infrastructure.model_session")
+    return module.open_model_session(
+        ResourceCoordinator(state),
+        fake,
+        SETTINGS,
+        ExecutionBudget(),
+        execution_id=EXECUTION,
+    )
+
+
+def test_records_flight_before_dispatch_and_verifies_unload(tmp_path: Path) -> None:
+    fake = provider()
+    fake.list_loaded_models.side_effect = [(), (LOADED,), ()]
+
+    async def generate(_request: GenerationRequest) -> GenerationResponse:
+        entry = read_shared_json(tmp_path, "active-session.json")
+        assert isinstance(entry, dict)
+        assert entry["status"] == "request_in_flight"
+        assert entry["active_attempt_id"] == ATTEMPT
+        return GenerationResponse(content=b"{}", done_reason="stop")
+
+    fake.generate.side_effect = generate
+
+    async def run() -> None:
+        async with open_session(tmp_path, fake) as session:
+            assert (await session.dispatch(request(), attempt_id=ATTEMPT)).content == b"{}"
+
+    asyncio.run(run())
+    fake.unload_model.assert_awaited_once_with(MODEL)
+    entry = read_shared_json(tmp_path, "active-session.json")
+    assert isinstance(entry, dict) and entry["status"] == "released" and entry["unload_verified"]
+
+
+def test_uncertain_dispatch_blocks_new_inference_and_does_not_unload(tmp_path: Path) -> None:
+    fake = provider()
+    fake.generate.side_effect = ProviderStateUncertain("Connection lost.")
+
+    async def run() -> None:
+        with pytest.raises(ProviderStateUncertain):
+            async with open_session(tmp_path, fake) as session:
+                await session.dispatch(request(), attempt_id=ATTEMPT)
+        with pytest.raises(ProviderStateUncertain):
+            async with open_session(tmp_path, fake):
+                pytest.fail("Unresolved session was accepted.")
+
+    asyncio.run(run())
+    fake.unload_model.assert_not_awaited()
+    assert read_shared_json(tmp_path, "uncertainty.json") is not None
+
+
+def test_reject_preexisting_residency_without_unloading(tmp_path: Path) -> None:
+    fake = provider()
+    fake.list_loaded_models.return_value = (LOADED,)
+
+    async def run() -> None:
+        with pytest.raises(ResourceBusyError):
+            async with open_session(tmp_path, fake):
+                pytest.fail("Externally loaded model was accepted.")
+
+    asyncio.run(run())
+    fake.unload_model.assert_not_awaited()
+
+
+def test_abandoned_session_blocks_even_when_provider_is_empty(tmp_path: Path) -> None:
+    replace_shared_json(tmp_path, "active-session.json", {"status": "request_in_flight"})
+    fake = provider()
+
+    async def run() -> None:
+        with pytest.raises(ProviderStateUncertain):
+            async with open_session(tmp_path, fake):
+                pytest.fail("Abandoned session was accepted.")
+
+    asyncio.run(run())
+    fake.list_loaded_models.assert_not_awaited()
+
+
+def test_loaded_model_remaining_after_unload_marks_uncertainty(tmp_path: Path) -> None:
+    fake = provider()
+    fake.list_loaded_models.side_effect = [(), (LOADED,), (LOADED,)]
+
+    async def run() -> None:
+        with pytest.raises(ProviderStateUncertain):
+            async with open_session(tmp_path, fake) as session:
+                await session.dispatch(request(), attempt_id=ATTEMPT)
+
+    asyncio.run(run())
+    assert read_shared_json(tmp_path, "uncertainty.json") is not None
+
+
+def test_active_cancellation_records_uncertainty_and_does_not_unload(tmp_path: Path) -> None:
+    fake = provider()
+
+    async def run() -> None:
+        started = asyncio.Event()
+
+        async def generate(_request: GenerationRequest) -> GenerationResponse:
+            started.set()
+            await asyncio.Event().wait()
+            raise AssertionError("Unreachable.")
+
+        fake.generate.side_effect = generate
+        async with open_session(tmp_path, fake) as session:
+            task = asyncio.create_task(session.dispatch(request(), attempt_id=ATTEMPT))
+            await started.wait()
+            with pytest.raises(ResourceBusyError):
+                await session.dispatch(request(), attempt_id=ATTEMPT)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+    asyncio.run(run())
+    fake.generate.assert_awaited_once()
+    fake.unload_model.assert_not_awaited()
+    assert read_shared_json(tmp_path, "uncertainty.json") is not None

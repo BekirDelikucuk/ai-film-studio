@@ -28,11 +28,14 @@
     "content_sha256": {
       "$ref": "common.schema.json#/$defs/Sha256"
     },
+    "source_manifest_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
     "content_reference": {
       "type": "string",
       "minLength": 1,
       "maxLength": 512,
-      "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+      "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$"
     },
     "provenance_references": {
       "type": "array",
@@ -40,7 +43,7 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 512,
-        "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+        "pattern": "^(?:\\.storyboard/)?[a-z0-9][a-z0-9._/-]*$"
       },
       "minItems": 0,
       "maxItems": 256,
@@ -66,6 +69,7 @@
     "episode_id",
     "parent_revision_id",
     "content_sha256",
+    "source_manifest_sha256",
     "content_reference",
     "provenance_references",
     "origin",

@@ -295,10 +295,16 @@ Repository records use the following conventions:
     .storyboard/jobs/JOB_ID/history.json
     .storyboard/jobs/JOB_ID/episode-brief.json
     .storyboard/executions/EXECUTION_ID.json
+    .storyboard/executions/EXECUTION_ID/accepted-stages.json
+    .storyboard/executions/EXECUTION_ID/publication-intent.json
     .storyboard/stages/EXECUTION_ID/STAGE_ID/
     .storyboard/attempts/ATTEMPT_ID.json
     .storyboard/provenance/EXECUTION_ID/STAGE_ID.json
     .storyboard/cache/GENERATION_KEY.json
+
+Revision metadata and publication intent both store the canonical
+source_manifest_sha256. The creative content hash continues to cover
+the creative storyboard document alone.
 
 Accepted stage directories contain the validated
 content and stage artifact manifest.
