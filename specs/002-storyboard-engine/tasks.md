@@ -459,7 +459,10 @@ final requirement acceptance.
 - Dependencies: T038, T044, T045
 - Test groups: TS-013, TS-016
 - Acceptance: All mandatory human review criteria are satisfied and the exact accepted revision receives explicit approval.
-- Status: Pending.
+- Status: Pending. The corrected single-character candidate passed CLI validation.
+  The shot compositions now match the monitor sequence. Source actions still
+  repeat the arrival of the recording and describe investigation before arrival.
+  See `output/phase-j/t046-recorded-voice-candidate/review-composition-candidate.json`.
 
 #### T047 - Final quality gates and requirement acceptance
 
@@ -476,6 +479,8 @@ final requirement acceptance.
   `t047-quality-thresholds-junit.xml`, `t047-schema-junit.xml`, and
   `t047-full-regression-junit.xml`. Partial requirement evidence is available
   in `t047-partial-requirement-evidence.json`.
+  The follow-up inventory reconciles all 60 approved traceability IDs in
+  `t047-requirement-review.json`.
   T046 approval and final requirement acceptance remain open.
 
 #### T048 - Feature release and integration verification
