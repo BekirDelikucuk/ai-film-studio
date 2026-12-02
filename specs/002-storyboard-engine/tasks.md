@@ -470,8 +470,12 @@ final requirement acceptance.
 - Status: Pending. The Storyboard quality run passed 595 tests with 96.379% statement
   coverage and 90.000% branch coverage. The schema-focused run passed 47 tests.
   Ruff lint, Ruff format in an isolated LF snapshot, and strict Mypy passed.
+  The full regression passed 4,263 tests including 3,668 renderer tests. The
+  final CLI path assertions also passed in the separate Storyboard quality run.
   Evidence is recorded in `output/phase-j/t047-quality-thresholds-coverage.json`,
-  `t047-quality-thresholds-junit.xml`, and `t047-schema-junit.xml`.
+  `t047-quality-thresholds-junit.xml`, `t047-schema-junit.xml`, and
+  `t047-full-regression-junit.xml`. Partial requirement evidence is available
+  in `t047-partial-requirement-evidence.json`.
   T046 approval and final requirement acceptance remain open.
 
 #### T048 - Feature release and integration verification
