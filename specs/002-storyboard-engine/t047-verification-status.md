@@ -17,7 +17,7 @@ Storyboard-only test refinements, which the separate final run covers.
 | Final Storyboard suite | 604 passed, no failures, errors or skips | t047-final-candidate-storyboard.xml |
 | Storyboard coverage | 96.435% statements, 90.150% branches | t047-final-candidate-coverage.json |
 | Ruff lint and strict Mypy | Passed. Mypy checked 109 files. | Rechecked during final audit |
-| Ruff formatting | 276 files passed on the final canonical LF snapshot | t047-final-canonical/ruff-format.log |
+| Ruff formatting | 278 files passed on the canonical LF snapshot of the verified code and tests | t047-final-canonical/ruff-format.log |
 | Local Draft 2020-12 | Local meta-schema and references pass. The actual T036A request, intent and evidence validate. | t036a-final-storyboard.xml and t046-recorded-voice-candidate/t036a-pilot-verification.json |
 | Historical integrity | 570 prior files, 34 research files, and the T043–T045 digest catalogs matched. Catalogs may overlap. | t047-final-integrity-audit.json |
 | Creative approval | Exact content-bound developer approval recorded. | t046-final-creative-acceptance.md |
