@@ -38,15 +38,17 @@ def strict_json(data: bytes) -> object:
         raise ImageProviderError("Invalid bounded JSON evidence.") from exc
 
 
-def verify_workflow(actual: object, expected: Workflow, reference_sha256: str | None) -> None:
+def verify_workflow(
+    actual: object, expected: Workflow, reference_sha256: str | None, *, reference_node: str = "9"
+) -> None:
     """Allow only the observed LoadImage digest annotation."""
     if isinstance(actual, dict) and reference_sha256 is not None:
         actual = actual.copy()
-        entry = actual.get("9")
+        entry = actual.get(reference_node)
         if isinstance(entry, dict) and "is_changed" in entry:
             if entry["is_changed"] != [reference_sha256]:
                 raise ImageProviderError("Unexpected reference digest annotation.")
-            actual["9"] = {k: v for k, v in entry.items() if k != "is_changed"}
+            actual[reference_node] = {k: v for k, v in entry.items() if k != "is_changed"}
     if json.dumps(actual, sort_keys=True, allow_nan=False) != json.dumps(
         expected, sort_keys=True, allow_nan=False
     ):

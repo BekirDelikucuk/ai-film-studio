@@ -278,7 +278,7 @@ class WindowsBackend:
         folder.mkdir(parents=True, exist_ok=True)
         for name in ("input", "output", "temp"):
             (folder / name).mkdir(exist_ok=False)
-        args = launch_args(self.paths, self.settings, folder)
+        args = self._launch_args(folder)
         env = os.environ.copy()
         for key in ("PYTHONPATH", "PYTHONHOME"):
             env.pop(key, None)
@@ -354,6 +354,9 @@ class WindowsBackend:
 
     def cleanup_evidence(self) -> dict[str, object]:
         return dict(self._evidence)
+
+    def _launch_args(self, attempt: Path) -> list[str]:
+        return launch_args(self.paths, self.settings, attempt)
 
 
 class WindowsSession:
