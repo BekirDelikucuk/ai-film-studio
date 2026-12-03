@@ -1,0 +1,7 @@
+# Feature 006 verification
+
+- The verified Feature 005 commit and tag resolve to `72679ef`. T001 reviewed the Feature 002 profile and approval boundaries, Feature 003 reference verification, and Feature 004 voice-assignment model.
+- The registry implements stable IDs, immutable content-addressed revisions and explicit projection onto episode-local identifiers. Test cases cover revision reuse, corrupt data, incompatible voice runtime, altered reference bytes, compatible reference evidence for a new character ID and explicit CLI reuse confirmation.
+- A separate acceptance fixture imported Emma and the observatory from the approved pilot creative revision into `output/phase-o/t007-registry/`. It selected both in a second episode under new IDs and produced snapshot `048bc9484c32d5d01ffb8bba15e9fb7b5133dcb3316c52442ec902ef6369abc0`. The acceptance fixture imports descriptive metadata. Real recurring Emma reference and casting permissions require an explicit reuse grant.
+- The pilot MP4 was reread and retained its recorded digest `38b8c323ce91e58ef1e5e1cfc1f427ec92aa05444c589f7c213d44c6fab2f53f`. The original approved creative revision, six image PNGs and two Emma WAVs were reverified against their approvals and content digests. The independent fixture remained outside the original project's provider directories.
+- The full regression passed 4,406 tests in 474.92 seconds. Ruff lint passed, canonical LF formatting covered 309 Python files and strict mypy checked 155 source files. The developer authorized the local Feature 006 release on 2026-12-04.

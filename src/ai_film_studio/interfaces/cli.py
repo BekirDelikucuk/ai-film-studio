@@ -29,6 +29,7 @@ from ai_film_studio.image_provider.interfaces.cli import app as image_app
 from ai_film_studio.infrastructure.storyboard_loader import (
     LocalStoryboardLoader,
 )
+from ai_film_studio.registry.cli import app as registry_app
 from ai_film_studio.speech_provider.cli import app as speech_app
 from ai_film_studio.storyboard.interfaces.cli import app as storyboard_app
 
@@ -45,6 +46,7 @@ app.add_typer(storyboard_app, name="storyboard")
 app.add_typer(image_app, name="image")
 app.add_typer(speech_app, name="speech")
 app.add_typer(episode_app, name="episode")
+app.add_typer(registry_app, name="registry")
 
 
 StoryboardArgument = Annotated[

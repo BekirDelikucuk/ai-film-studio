@@ -32,6 +32,9 @@ output/
 .images/
 .speech/
 .episode/
+.registry/
+.registry-evidence/
+.registry-snapshots/
 renders/
 .cache/
 logs/
