@@ -25,6 +25,7 @@ from ai_film_studio.domain.render_request import (
     RenderRequest,
     RenderResult,
 )
+from ai_film_studio.editor_export.cli import app as editor_export_app
 from ai_film_studio.episode_orchestrator.cli import app as episode_app
 from ai_film_studio.image_provider.interfaces.cli import app as image_app
 from ai_film_studio.infrastructure.storyboard_loader import (
@@ -49,6 +50,7 @@ app.add_typer(speech_app, name="speech")
 app.add_typer(episode_app, name="episode")
 app.add_typer(registry_app, name="registry")
 app.add_typer(audio_subtitles_app, name="audio-subtitles")
+app.add_typer(editor_export_app, name="editor")
 
 
 StoryboardArgument = Annotated[

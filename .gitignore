@@ -37,6 +37,7 @@ output/
 .registry-snapshots/
 .audio-approvals/
 .audio-subtitles/
+.editor-exports/
 renders/
 .cache/
 logs/
