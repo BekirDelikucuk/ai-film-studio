@@ -1,0 +1,1 @@
+"""Validated speech contracts."""

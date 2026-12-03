@@ -30,6 +30,7 @@ models/
 projects/
 output/
 .images/
+.speech/
 renders/
 .cache/
 logs/
