@@ -29,6 +29,7 @@ models/
 # Generated production assets
 projects/
 output/
+.images/
 renders/
 .cache/
 logs/

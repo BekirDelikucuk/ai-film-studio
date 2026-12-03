@@ -79,6 +79,19 @@ def open_session(state: Path, fake):
     )
 
 
+def test_unresolved_image_resources_block_ollama_before_provider_access(tmp_path: Path) -> None:
+    fake = provider()
+    replace_shared_json(tmp_path, "image-uncertainty.json", {"reason": "lost dispatch"})
+
+    async def run() -> None:
+        with pytest.raises(ProviderStateUncertain, match="image resource session"):
+            async with open_session(tmp_path, fake):
+                pytest.fail("Ollama admitted with unresolved image resources.")
+
+    asyncio.run(run())
+    assert not fake.mock_calls
+
+
 def test_records_flight_before_dispatch_and_verifies_unload(tmp_path: Path) -> None:
     fake = provider()
     fake.list_loaded_models.side_effect = [(), (LOADED,), ()]

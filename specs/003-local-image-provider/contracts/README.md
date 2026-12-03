@@ -1,0 +1,12 @@
+# Proposed contracts v1.0
+
+JSON Schema files describe the public persistence boundaries; Pydantic and application checks additionally enforce path safety, file hashes, relationships, approval, ordering and runtime ownership. Schema validation alone is insufficient. Detailed internal records are defined in data-model.md and must be materialized and tested before their implementation tasks close.
+
+## Provider boundary
+`ImageProvider.generate(request, owned_session) -> verified candidate payload` (conceptual port, not an existing Python signature). Pure workflow builder owns fixed node IDs, no user-defined code or arbitrary nodes. Infrastructure resolves bytes and uses bounded local HTTP. Application owns IDs, provenance, publication and approval. Errors distinguish invalid input, missing approval, resource busy, identity mismatch, provider failure, uncertain execution, unsafe artifact, persistence and review conflict; map to existing CLI exit vocabulary after inspecting actual cli_errors.py. Do not invent new numeric codes.
+
+## Workflow contract
+1 CheckpointLoaderSimple; 2 VAELoader; 3/4 CLIPTextEncode; 5 EmptyLatentImage; 6 KSampler; 7 VAEDecode; 8 SaveImage. Conditioned: 9 LoadImage; 10 IPAdapterModelLoader; 11 CLIPVisionLoader; 12 IPAdapterAdvanced, KSampler model from 12 instead of 1. Adapter parameters weight explicit, linear, concat, V only, start 0 end 1. Batch size 1. Text-only has no adapter nodes. Compare submitted/history workflow and PNG metadata; only node 9 is_changed=[verified reference digest] addition may be normalized. Exact node schema checked from local API. Output prefix application-generated, no arbitrary paths.
+
+## CLI proposal
+`image generate REV --project-root ROOT --expected-content-sha256 HASH --profile PROFILE [--shot SHOT] [--references FILE]`; `image resume JOB --project-root ROOT`; `image regenerate-shot REV SHOT --project-root ROOT --expected-content-sha256 HASH --profile PROFILE [--references FILE] --operation-id ID`; `image inspect CANDIDATE --project-root ROOT`; `image approve CANDIDATE --project-root ROOT --expected-image-sha256 HASH --confirm`; `image export-bindings REV --project-root ROOT --expected-content-sha256 HASH --selection FILE`; `image recover-resources --confirm-provider-restarted`. Names/options are proposed; final interface tests define behavior. No model startup for review/export. Explicit selection maps every shot to candidate and approval ID. A generation operation ID is persisted before dispatch; resume reuses it, not a newly minted attempt for an unresolved dispatch.

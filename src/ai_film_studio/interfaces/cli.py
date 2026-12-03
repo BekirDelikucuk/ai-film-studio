@@ -24,6 +24,7 @@ from ai_film_studio.domain.render_request import (
     RenderRequest,
     RenderResult,
 )
+from ai_film_studio.image_provider.interfaces.cli import app as image_app
 from ai_film_studio.infrastructure.storyboard_loader import (
     LocalStoryboardLoader,
 )
@@ -39,6 +40,7 @@ app = typer.Typer(
 
 
 app.add_typer(storyboard_app, name="storyboard")
+app.add_typer(image_app, name="image")
 
 
 StoryboardArgument = Annotated[

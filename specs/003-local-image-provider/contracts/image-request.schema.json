@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "revision_id",
+    "content_sha256",
+    "shot_id",
+    "creative_approval_id",
+    "model_profile_sha256",
+    "prompt_policy_version",
+    "workflow_version",
+    "positive_prompt",
+    "negative_prompt",
+    "seed",
+    "width",
+    "height",
+    "steps",
+    "cfg",
+    "sampler",
+    "scheduler",
+    "denoise",
+    "reference"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "revision_id": {
+      "type": "string",
+      "pattern": "^rev-[a-f0-9]{32}$"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "shot_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+    },
+    "creative_approval_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+    },
+    "model_profile_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "prompt_policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "workflow_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "positive_prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16384
+    },
+    "negative_prompt": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "width": {
+      "const": 1024
+    },
+    "height": {
+      "const": 576
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "cfg": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 15
+    },
+    "sampler": {
+      "const": "dpmpp_2m"
+    },
+    "scheduler": {
+      "const": "karras"
+    },
+    "denoise": {
+      "const": 1
+    },
+    "reference": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "character_id",
+            "path",
+            "sha256",
+            "approval_id",
+            "scope",
+            "weight",
+            "weight_type",
+            "combine_embeds",
+            "embeds_scaling",
+            "start_at",
+            "end_at"
+          ],
+          "properties": {
+            "character_id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "approval_id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "weight_type": {
+              "const": "linear"
+            },
+            "combine_embeds": {
+              "const": "concat"
+            },
+            "embeds_scaling": {
+              "const": "V only"
+            },
+            "start_at": {
+              "const": 0
+            },
+            "end_at": {
+              "const": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -215,6 +215,16 @@ async def open_model_session(
     )
     with lock:
         state = coordinator.state_directory
+        # The image provider uses the same cooperative lock and durable ownership boundary.
+        from ai_film_studio.image_provider.domain.errors import ImageProviderError
+        from ai_film_studio.image_provider.infrastructure.resources import require_image_idle
+
+        try:
+            require_image_idle(lambda name: read_shared_json(state, name))
+        except ImageProviderError as exc:
+            raise ProviderStateUncertain(
+                "Unresolved image resource session blocks inference."
+            ) from exc
         if read_shared_json(state, UNCERTAINTY) is not None:
             raise ProviderStateUncertain("An unresolved uncertainty record blocks inference.")
         previous = read_shared_json(state, ACTIVE_SESSION)

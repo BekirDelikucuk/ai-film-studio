@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "revision_id",
+    "content_sha256",
+    "shot_id",
+    "candidate_id",
+    "attempt_id",
+    "request_sha256",
+    "workflow_sha256",
+    "image_path",
+    "image_sha256",
+    "size_bytes",
+    "width",
+    "height",
+    "mode",
+    "provenance_reference",
+    "technical_status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "revision_id": {
+      "type": "string",
+      "pattern": "^rev-[a-f0-9]{32}$"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "shot_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+    },
+    "candidate_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+    },
+    "attempt_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+    },
+    "request_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "workflow_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "image_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "image_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 33554432
+    },
+    "width": {
+      "const": 1024
+    },
+    "height": {
+      "const": 576
+    },
+    "mode": {
+      "const": "RGB"
+    },
+    "provenance_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "technical_status": {
+      "const": "verified"
+    }
+  }
+}
