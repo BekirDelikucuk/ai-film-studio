@@ -35,6 +35,8 @@ output/
 .registry/
 .registry-evidence/
 .registry-snapshots/
+.audio-approvals/
+.audio-subtitles/
 renders/
 .cache/
 logs/

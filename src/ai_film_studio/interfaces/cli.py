@@ -8,6 +8,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
+from ai_film_studio.audio_subtitles.cli import app as audio_subtitles_app
 from ai_film_studio.bootstrap import (
     build_inspection_dependencies,
     build_render_dependencies,
@@ -47,6 +48,7 @@ app.add_typer(image_app, name="image")
 app.add_typer(speech_app, name="speech")
 app.add_typer(episode_app, name="episode")
 app.add_typer(registry_app, name="registry")
+app.add_typer(audio_subtitles_app, name="audio-subtitles")
 
 
 StoryboardArgument = Annotated[
