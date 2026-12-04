@@ -9,4 +9,4 @@
 - [x] T005 Implement durable assembly state and renderer handoff with recovery and output protection.
 - [x] T006 Add fixture assembly, interruption, malformed input and renderer compatibility tests.
 - [x] T007 Render the local six-shot pilot. Verify the complete decode, output profile, duration, audio and source lineage.
-- [ ] T008 Record developer film review, run final regression, and prepare a separately authorized release.
+- [x] T008 Record developer film review, run final regression, and prepare a separately authorized release.

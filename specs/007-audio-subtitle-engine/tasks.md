@@ -9,4 +9,4 @@
 - [x] T005 Implement SRT creation and validation for approved English speech cues.
 - [x] T006 Implement the local audio/subtitle CLI and test timing, tampering and interruption end to end.
 - [x] T007 Verify pilot-derived artifacts, preserve the original film digest, run regression and record human review.
-- [ ] T008 Obtain local release authorization and publish the verified release.
+- [x] T008 Obtain local release authorization and publish the verified release.

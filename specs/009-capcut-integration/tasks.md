@@ -8,4 +8,4 @@
 - [x] T004 Implement and test the local export CLI and manual Desktop import instructions.
 - [ ] T005 Export and verify the pilot package. Record actual disposable-project Desktop compatibility or the concrete blocker.
 - [x] T006 Review the optional native-draft or MCP route and record its feasibility and prerequisites without modifying existing projects.
-- [ ] T007 Run final regression and obtain local release approval.
+- [x] T007 Run final regression and obtain local release approval.

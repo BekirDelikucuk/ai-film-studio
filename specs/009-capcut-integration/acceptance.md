@@ -7,4 +7,6 @@
 
 The actual Desktop import smoke test is pending operator verification in a disposable project. The exported files have passed independent byte and timeline verification.
 
+The package was reopened on 2026-12-05. Its archive SHA-256 matched the release record and all ten manifest assets passed size and digest checks. FFprobe confirmed the extracted reference is 1920 × 1080 at 24 fps, with 1,440 frames and 60 seconds of audio and video. The extracted SRT has cues at 00:20 and 00:50.
+
 The developer approved the local release conditional on the final full regression. The final suite passed 4,419 tests in 476.20 seconds. Ruff lint passed, canonical LF formatting covered 326 Python files, and configured strict mypy checked 168 source files. The release does not assert in-app CapCut import compatibility.

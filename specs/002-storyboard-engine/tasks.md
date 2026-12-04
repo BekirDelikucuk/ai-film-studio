@@ -2,7 +2,7 @@
 
 **Feature:** 002-storyboard-engine
 **Version:** 1.0.0
-**Status:** Proposed; implementation not authorized
+**Status:** Released locally as `v0.2.0-storyboard-engine`.
 **Specification:** Approved v1.0.0
 **Baseline:** 39589de
 
@@ -503,11 +503,11 @@ final requirement acceptance.
 
 #### T048 - Feature release and integration verification
 
-- [ ] T048: Prepare final acceptance evidence, release documentation and the explicitly authorized Git integration checkpoint.
+- [x] T048: Prepare final acceptance evidence, release documentation and the explicitly authorized Git integration checkpoint.
 - Dependencies: T047
 - Test groups: TS-014, TS-015, TS-016
 - Acceptance: All release prerequisites are satisfied; final integration integrity is verified without claiming commercial approval.
-- Status: Pending.
+- Status: The annotated `v0.2.0-storyboard-engine` tag resolves to `e8db311` in the history of local `main`. See the [design approval](final-design-approval.md) and [final verification](t047-verification-status.md).
 
 
 ## 4. Requirement-to-task Associations

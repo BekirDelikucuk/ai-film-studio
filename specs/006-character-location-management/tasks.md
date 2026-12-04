@@ -9,4 +9,4 @@
 - [x] T005 Implement episode selection and snapshot preparation. Test reuse in a second episode and preservation of older snapshots.
 - [x] T006 Implement and test the local registry CLI, including clear errors and input path safety.
 - [x] T007 Run the full regression and verify the original pilot and approved asset digests. Document onboarding and limitations.
-- [ ] T008 Obtain explicit release approval, record the acceptance evidence and release locally.
+- [x] T008 Obtain explicit release approval, record the acceptance evidence and release locally.

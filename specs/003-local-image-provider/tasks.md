@@ -23,7 +23,7 @@
 - [x] T014 Review schemas/implementation parity, fault injection, security and all traceability obligations; record targeted tests and lint/format/strict type checks.
 - [ ] T015 Explicitly authorized real hardware acceptance: verify pinned runtime/model profile, generate six pilot candidates sequentially, report resources/time, verify cleanup; disconnected one-shot test; record actual technical and visual status separately (SC-001/004).
 - [x] T016 Full regression, Ruff lint and canonical LF format, strict Mypy configured scope; record counts and known limitations; update README, quickstart, acceptance and traceability records (SC-005).
-- [ ] T017 Obtain developer release approval, commit verified feature and approved ADR/specs; integrate and annotate proposed `v0.3.0-local-image-provider` only with explicit release authorization. Preserve prior tags and untracked handoff.
+- [x] T017 Obtain developer release approval, commit verified feature and approved ADR/specs; integrate and annotate proposed `v0.3.0-local-image-provider` only with explicit release authorization. Preserve prior tags and untracked handoff.
 
 ## Dependencies & execution order
 T001 → T002 → T003/T004/T005 → T006/T007 → T008 → T009/T010/T011 → T012 → T013 → T014 → T015 → T016 → T017. No parallel GPU inference. Test files may be grouped for terminal execution but each task has independent evidence. Release is blocked on technical acceptance, not by pretending rejected images are approved. Final human-approved pilot remains Feature 005 deliverable.

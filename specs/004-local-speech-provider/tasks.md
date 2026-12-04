@@ -12,4 +12,4 @@
 - [x] T008 Test and implement the lazy speech CLI and verification with the existing renderer WAV contract (FR-008).
 - [x] T009 Run mocked integration and full regression. Verify lint, canonical formatting and the configured strict type-checking scope.
 - [ ] T010 Verify representative Windows CPU synthesis, disconnected execution and listening review with separate technical and creative results.
-- [ ] T011 Record acceptance evidence and limitations. Obtain separate developer approval for release.
+- [x] T011 Record acceptance evidence and limitations. Obtain separate developer approval for release.
