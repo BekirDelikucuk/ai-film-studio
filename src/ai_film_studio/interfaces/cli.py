@@ -15,6 +15,7 @@ from ai_film_studio.bootstrap import (
     build_validation_dependencies,
 )
 from ai_film_studio.config import ApplicationSettings
+from ai_film_studio.continuity.cli import app as continuity_app
 from ai_film_studio.domain.media import MediaMetadata
 from ai_film_studio.domain.models import Storyboard
 from ai_film_studio.domain.progress import (
@@ -50,6 +51,7 @@ app.add_typer(image_app, name="image")
 app.add_typer(speech_app, name="speech")
 app.add_typer(episode_app, name="episode")
 app.add_typer(registry_app, name="registry")
+app.add_typer(continuity_app, name="continuity")
 app.add_typer(audio_subtitles_app, name="audio-subtitles")
 app.add_typer(editor_export_app, name="editor")
 app.add_typer(long_episode_app, name="long-episode")
