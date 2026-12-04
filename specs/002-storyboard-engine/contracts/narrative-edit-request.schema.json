@@ -14,6 +14,177 @@
       "title": "CameraMotion",
       "type": "string"
     },
+    "CharacterProfile": {
+      "additionalProperties": false,
+      "description": "Appearance and characterization scoped to an episode.",
+      "properties": {
+        "character_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+          "title": "Character Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "appearance": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Appearance",
+          "type": "string"
+        },
+        "wardrobe": {
+          "maxLength": 240,
+          "title": "Wardrobe",
+          "type": "string"
+        },
+        "personality": {
+          "maxLength": 240,
+          "title": "Personality",
+          "type": "string"
+        },
+        "motivation": {
+          "maxLength": 300,
+          "title": "Motivation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "character_id",
+        "name",
+        "appearance",
+        "wardrobe",
+        "personality",
+        "motivation"
+      ],
+      "title": "CharacterProfile",
+      "type": "object"
+    },
+    "InventoryEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "items": {
+            "$ref": "#/$defs/CharacterProfile"
+          },
+          "maxItems": 8,
+          "title": "Characters",
+          "type": "array"
+        },
+        "locations": {
+          "items": {
+            "$ref": "#/$defs/LocationProfile"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Locations",
+          "type": "array"
+        },
+        "character_remap": {
+          "maxProperties": 8,
+          "patternProperties": {
+            "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "title": "Character Remap",
+          "type": "object"
+        },
+        "location_remap": {
+          "maxProperties": 8,
+          "patternProperties": {
+            "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+              "type": "string"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "title": "Location Remap",
+          "type": "object"
+        }
+      },
+      "required": [
+        "characters",
+        "locations",
+        "character_remap",
+        "location_remap"
+      ],
+      "title": "InventoryEdit",
+      "type": "object"
+    },
+    "LocationProfile": {
+      "additionalProperties": false,
+      "description": "A creative environment used by the outline.",
+      "properties": {
+        "location_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+          "title": "Location Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "visual_details": {
+          "maxLength": 500,
+          "title": "Visual Details",
+          "type": "string"
+        },
+        "lighting": {
+          "maxLength": 240,
+          "title": "Lighting",
+          "type": "string"
+        },
+        "atmosphere": {
+          "maxLength": 240,
+          "title": "Atmosphere",
+          "type": "string"
+        }
+      },
+      "required": [
+        "location_id",
+        "name",
+        "description",
+        "visual_details",
+        "lighting",
+        "atmosphere"
+      ],
+      "title": "LocationProfile",
+      "type": "object"
+    },
     "OutlineEdit": {
       "additionalProperties": false,
       "properties": {
@@ -289,6 +460,17 @@
       "maxItems": 24,
       "title": "Visuals",
       "type": "array"
+    },
+    "inventory": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InventoryEdit"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

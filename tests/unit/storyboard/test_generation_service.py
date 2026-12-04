@@ -669,6 +669,38 @@ def test_narrative_edit_rebuilds_sources_and_retries_same_child(
     assert evidence["child_revision_id"] == child.revision_id
     if boundary == "none":
         from ai_film_studio.interfaces.cli_runtime import run_cli
+        from ai_film_studio.storyboard.application.narrative_edit import NarrativeEditRequest
+
+        assert content_sha256(NarrativeEditRequest.model_validate(payload)) == content_sha256(
+            payload
+        )
+        previous_location = outline.locations[0].location_id
+        location = outline.locations[0].model_dump(mode="json")
+        location.update(location_id="corrected-location", name="Observatory")
+        inventory = {
+            "locations": [location],
+            "characters": [],
+            "location_remap": {previous_location: "corrected-location"},
+            "character_remap": {entry.character_id: None for entry in outline.characters},
+        }
+        corrections = {**inputs, "operation_id": "edit-" + "b" * 32}
+        invalid = {**inventory, "location_remap": {previous_location: "missing-location"}}
+        with pytest.raises(CreativeValidationError, match="unknown location"):
+            editor.edit(parent.revision_id, {**payload, "inventory": invalid}, **corrections)
+        corrected_payload = {**payload, "inventory": inventory}
+        corrected = editor.edit(parent.revision_id, corrected_payload, **corrections)
+        assert editor.edit(parent.revision_id, corrected_payload, **corrections) == corrected
+        storyboard = repo.read_revision(corrected.revision_id).storyboard
+        assert storyboard.locations[0].name == "Observatory"
+        assert storyboard.characters == ()
+        assert all(
+            item.location_id == "corrected-location" and not item.character_ids
+            for item in (*storyboard.scenes, *storyboard.shots)
+        )
+        assert [(shot.shot_id, shot.duration_frames) for shot in storyboard.shots] == [
+            (shot.shot_id, shot.duration_frames) for shot in original.storyboard.shots
+        ]
+        assert approval.status(corrected.revision_id) is None
 
         request = storage.root / "narrative-request.json"
         request.write_text(json.dumps(payload), encoding="utf-8")

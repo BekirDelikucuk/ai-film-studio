@@ -66,6 +66,19 @@ actions can fall under an existing beat summary, including where several
 scenes share a beat. If the desired correction requires changing that topology
 or correcting the immutable brief itself, report it as outside T036A.
 
+## Approved inventory correction for Feature 010
+
+The optional `inventory` field on a v1.0 request supplies the full replacement
+character and location profiles plus maps from parent IDs to replacement IDs.
+Unmapped references keep their IDs. A null character target removes that
+character from scene and shot visibility. Multiple references to the same
+replacement character collapse in their existing order. A location target
+must identify a replacement location. Dialogue speakers remain explicit in
+the request's screenplay, and normal speech validation and placement apply.
+The operation retains scene and shot structure and all frame counts. Existing
+requests that omit the field keep their canonical bytes and retry identities.
+The same immutable source manifest and authorship evidence cover the correction.
+
 ## Source reconstruction and schemas
 
 1. Load and independently verify the parent and its five source documents.

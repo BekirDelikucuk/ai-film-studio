@@ -170,6 +170,7 @@ def generate_batch(
     *,
     job_id: str,
     seed: int = 783302,
+    prompt_policy: str = "1.0",
     shot_id: str | None = None,
     references: Mapping[str, tuple[ReferenceBinding, str]] | None = None,
     reference_reader: ReferenceReader | None = None,
@@ -193,7 +194,14 @@ def generate_batch(
         shots = []
         for selected in shot_ids:
             binding, path = refs[selected] if selected in refs else (None, None)
-            request = build_request(creative, selected, profile, seed=seed, reference=binding)
+            request = build_request(
+                creative,
+                selected,
+                profile,
+                seed=seed,
+                reference=binding,
+                prompt_policy=prompt_policy,
+            )
             shots.append(
                 BatchShot(
                     request=request,
@@ -284,6 +292,7 @@ def resume_batch(
                 batch.profile,
                 seed=shot.request.seed,
                 reference=shot.request.reference,
+                prompt_policy=shot.request.prompt_policy_version,
             )
             if expected != shot.request:
                 raise ImageProviderError("Batch request differs from verified creative input.")

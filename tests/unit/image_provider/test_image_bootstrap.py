@@ -8,6 +8,9 @@ def test_acceptance_commit_override_preserves_other_resource_defaults():
     assert ImageSettings().min_commit_bytes == 12 * 1024**3
     assert settings.min_ram_mib == 8192
     assert ImageSettings(min_ram_mib=6144).min_ram_mib == 6144
+    constrained = ImageSettings(min_ram_mib=5120, min_commit_bytes=7808 * 1024**2)
+    assert constrained.min_ram_mib == 5120
+    assert constrained.min_commit_bytes == 7808 * 1024**2
 
 
 def test_runtime_composition_does_not_start_provider(tmp_path, monkeypatch):

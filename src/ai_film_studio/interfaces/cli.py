@@ -31,6 +31,7 @@ from ai_film_studio.image_provider.interfaces.cli import app as image_app
 from ai_film_studio.infrastructure.storyboard_loader import (
     LocalStoryboardLoader,
 )
+from ai_film_studio.long_episode.cli import app as long_episode_app
 from ai_film_studio.registry.cli import app as registry_app
 from ai_film_studio.speech_provider.cli import app as speech_app
 from ai_film_studio.storyboard.interfaces.cli import app as storyboard_app
@@ -51,6 +52,7 @@ app.add_typer(episode_app, name="episode")
 app.add_typer(registry_app, name="registry")
 app.add_typer(audio_subtitles_app, name="audio-subtitles")
 app.add_typer(editor_export_app, name="editor")
+app.add_typer(long_episode_app, name="long-episode")
 
 
 StoryboardArgument = Annotated[

@@ -38,6 +38,7 @@ output/
 .audio-approvals/
 .audio-subtitles/
 .editor-exports/
+.long-episodes/
 renders/
 .cache/
 logs/

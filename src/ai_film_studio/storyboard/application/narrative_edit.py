@@ -13,11 +13,22 @@ from ai_film_studio.storyboard.domain.creative_storyboard import (
     RevisionId,
     UtcTimestamp,
 )
+from ai_film_studio.storyboard.domain.enums import SpeechSource
 from ai_film_studio.storyboard.domain.episode_brief import EpisodeBrief
 from ai_film_studio.storyboard.domain.errors import CreativeValidationError
 from ai_film_studio.storyboard.domain.screenplay import ScreenplayDraft, SpeechItem
-from ai_film_studio.storyboard.domain.shot_plan import SceneAllocation, ShotPlan, VisualEnrichment
-from ai_film_studio.storyboard.domain.story_outline import StoryBeat, StoryOutline
+from ai_film_studio.storyboard.domain.shot_plan import (
+    PlannedShot,
+    SceneAllocation,
+    ShotPlan,
+    VisualEnrichment,
+)
+from ai_film_studio.storyboard.domain.story_outline import (
+    CharacterProfile,
+    LocationProfile,
+    StoryBeat,
+    StoryOutline,
+)
 from ai_film_studio.storyboard.domain.validation import (
     Prose,
     SafeIdentifier,
@@ -49,6 +60,54 @@ class SceneNarrativeEdit(StoryboardDocument):
     speech: Annotated[tuple[SpeechItem, ...], Field(max_length=8), BeforeValidator(freeze_array)]
 
 
+class InventoryEdit(StoryboardDocument):
+    characters: Annotated[
+        tuple[CharacterProfile, ...], Field(max_length=8), BeforeValidator(freeze_array)
+    ]
+    locations: Annotated[
+        tuple[LocationProfile, ...],
+        Field(min_length=1, max_length=8),
+        BeforeValidator(freeze_array),
+    ]
+    character_remap: dict[SafeIdentifier, SafeIdentifier | None] = Field(max_length=8)
+    location_remap: dict[SafeIdentifier, SafeIdentifier] = Field(max_length=8)
+
+    def validate_remaps(self, parent: StoryOutline) -> None:
+        if not self.character_remap.keys() <= {entry.character_id for entry in parent.characters}:
+            raise CreativeValidationError("Inventory edit references an unknown parent character.")
+        if not self.location_remap.keys() <= {entry.location_id for entry in parent.locations}:
+            raise CreativeValidationError("Inventory edit references an unknown parent location.")
+        if not (set(self.character_remap.values()) - {None}) <= {
+            entry.character_id for entry in self.characters
+        }:
+            raise CreativeValidationError("Inventory edit maps to an unknown character.")
+        if not set(self.location_remap.values()) <= {entry.location_id for entry in self.locations}:
+            raise CreativeValidationError("Inventory edit maps to an unknown location.")
+
+    def remap_references(
+        self, location_id: SafeIdentifier, character_ids: tuple[SafeIdentifier, ...]
+    ) -> dict[str, object]:
+        mapped = (self.character_remap.get(identity, identity) for identity in character_ids)
+        return {
+            "location_id": self.location_remap.get(location_id, location_id),
+            "character_ids": tuple(dict.fromkeys(identity for identity in mapped if identity)),
+        }
+
+    def remap_shot(self, shot: PlannedShot) -> dict[str, object]:
+        references = self.remap_references(shot.location_id, shot.character_ids)
+        visible = references["character_ids"]
+        assert isinstance(visible, tuple)
+        return {
+            **shot.model_dump(),
+            **references,
+            "speech": tuple(
+                line
+                for line in shot.speech
+                if line.source is not SpeechSource.LIVE_CHARACTER or line.speaker_id in visible
+            ),
+        }
+
+
 class NarrativeEditRequest(StoryboardDocument):
     schema_version: Literal["1.0"]
     outline: OutlineEdit
@@ -65,6 +124,8 @@ class NarrativeEditRequest(StoryboardDocument):
     visuals: Annotated[
         tuple[VisualEnrichment, ...], Field(max_length=24), BeforeValidator(freeze_array)
     ]
+    # Preserve canonical request bytes for previously persisted edits.
+    inventory: InventoryEdit | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 NarrativeSources = tuple[EpisodeBrief, StoryOutline, SceneAllocation, ScreenplayDraft, ShotPlan]
@@ -73,7 +134,7 @@ NarrativeSources = tuple[EpisodeBrief, StoryOutline, SceneAllocation, Screenplay
 def rebuild_narrative(
     request: NarrativeEditRequest, original: CreativeStoryboard, sources: NarrativeSources
 ) -> tuple[CreativeStoryboard, NarrativeSources]:
-    """Rebuild authored documents without changing the parent's topology."""
+    """Rebuild authored documents while preserving scene and shot structure."""
     brief, outline, allocation, screenplay, plan = sources
     scene_ids = tuple(scene.scene_id for scene in allocation.scenes)
     if (
@@ -99,10 +160,21 @@ def rebuild_narrative(
     ):
         raise CreativeValidationError("An existing speech identity cannot move to another scene.")
 
+    inventory = request.inventory
+    if inventory is not None:
+        inventory.validate_remaps(outline)
+
+    def references(
+        location_id: SafeIdentifier, character_ids: tuple[SafeIdentifier, ...]
+    ) -> dict[str, object]:
+        return inventory.remap_references(location_id, character_ids) if inventory else {}
+
     outline = StoryOutline.model_validate(
         {
             **outline.model_dump(),
             **request.outline.model_dump(exclude={"beats"}),
+            "characters": inventory.characters if inventory else outline.characters,
+            "locations": inventory.locations if inventory else outline.locations,
             "story_beats": request.outline.beats,
         }
     )
@@ -112,7 +184,11 @@ def rebuild_narrative(
             **allocation.model_dump(),
             "outline_content_sha256": outline_hash,
             "scenes": tuple(
-                {**scene.model_dump(), "scene_purpose": edit.scene_purpose}
+                {
+                    **scene.model_dump(),
+                    **references(scene.location_id, scene.character_ids),
+                    "scene_purpose": edit.scene_purpose,
+                }
                 for scene, edit in zip(allocation.scenes, request.scene_purposes, strict=True)
             ),
         }
@@ -122,7 +198,11 @@ def rebuild_narrative(
             **screenplay.model_dump(),
             "outline_content_sha256": outline_hash,
             "scenes": tuple(
-                {**scene.model_dump(), **edit.model_dump()}
+                {
+                    **scene.model_dump(),
+                    **references(scene.location_id, scene.character_ids),
+                    **edit.model_dump(),
+                }
                 for scene, edit in zip(screenplay.scenes, request.scenes, strict=True)
             ),
         }
@@ -131,7 +211,15 @@ def rebuild_narrative(
     screenplay_hash = content_sha256(screenplay)
     plan = place_speech(
         ShotPlan.model_validate(
-            {**plan.model_dump(), "screenplay_content_sha256": screenplay_hash}
+            {
+                **plan.model_dump(),
+                "screenplay_content_sha256": screenplay_hash,
+                "shots": (
+                    tuple(inventory.remap_shot(shot) for shot in plan.shots)
+                    if inventory
+                    else plan.shots
+                ),
+            }
         ),
         screenplay,
     )

@@ -260,7 +260,8 @@ class FakeComfyRuntime:
             return result
 
 
-def test_six_shots_resume_after_second_publication_and_export(tmp_path, monkeypatch):
+@pytest.mark.parametrize("prompt_policy", ["1.0", "equipment-1.0"])
+def test_six_shots_resume_after_second_publication_and_export(tmp_path, monkeypatch, prompt_policy):
     approval = approved_revision(tmp_path)
     revision, digest = approval.revision_id, approval.content_sha256
     source = LocalCreativeInput(tmp_path)
@@ -289,11 +290,21 @@ def test_six_shots_resume_after_second_publication_and_export(tmp_path, monkeypa
 
     monkeypatch.setattr(store, "save_batch", stop_after_second_publish)
     with pytest.raises(ImageProviderError, match="interrupted"):
-        generate_batch(source, revision, digest, profile, runtime, store, job_id="job-pilot")
+        generate_batch(
+            source,
+            revision,
+            digest,
+            profile,
+            runtime,
+            store,
+            job_id="job-pilot",
+            prompt_policy=prompt_policy,
+        )
     first_posts = runtime.posts.copy()
     assert len(first_posts) == 2
     monkeypatch.setattr(store, "save_batch", save)
     resumed = resume_batch(source, "job-pilot", runtime, CandidateStore(tmp_path))
+    assert all(shot.request.prompt_policy_version == prompt_policy for shot in resumed.shots)
     assert len(runtime.posts) == len(set(runtime.posts)) == 6
     assert runtime.posts[:2] == first_posts
 

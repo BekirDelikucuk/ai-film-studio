@@ -83,6 +83,30 @@ def test_prompt_preserves_source() -> None:
     assert first.content_sha256 == source.approval.content_sha256
 
 
+def test_equipment_prompt_keeps_approved_shot_detail_only() -> None:
+    source = creative()
+    request = build_request(
+        source, "shot-1", profile(), seed=42, reference=None, prompt_policy="equipment-1.0"
+    )
+    assert request.prompt_policy_version == "equipment-1.0"
+    assert source.storyboard.shots[0].visual_prompt in request.positive_prompt
+    assert "A telescope" not in request.positive_prompt
+    assert "room overview" in request.negative_prompt
+    assert request.content_sha256 == source.approval.content_sha256
+
+
+def test_character_prompt_rejects_a_shot_without_a_visible_character() -> None:
+    with pytest.raises(ImageProviderError, match="exactly one visible character"):
+        build_request(
+            creative(),
+            "shot-1",
+            profile(),
+            seed=42,
+            reference=None,
+            prompt_policy="character-1.0",
+        )
+
+
 def test_reference_rejected_for_empty_cast() -> None:
     ref = ReferenceBinding(
         character_id="emma",

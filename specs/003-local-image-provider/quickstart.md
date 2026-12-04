@@ -29,3 +29,5 @@ For an alternate image, run `image regenerate-shot REV SHOT` with the project ro
 Controlled hardware acceptance requires at least 8 GiB available RAM, 12 GiB available commit, 3400 MiB free VRAM, 2 GiB free disk, and GPU temperature below 88 °C. Keep Ollama unloaded and run one workload at a time. Disconnected acceptance requires operator-managed network isolation and evidence of route state. Fixture approvals cover automated tests. Pilot image approval requires human review.
 
 The developer approved reduced resource thresholds for the T015 retry. Set `AI_FILM_IMAGE_MIN_COMMIT_BYTES=10630044057` and `AI_FILM_IMAGE_MIN_RAM_MIB=6144` for that invocation. The defaults remain 12 GiB available commit and 8 GiB available RAM.
+
+For the constrained Feature 010 run, the developer authorized adapting the start thresholds to the available resources. The retry uses `AI_FILM_IMAGE_MIN_RAM_MIB=5120` and `AI_FILM_IMAGE_MIN_COMMIT_BYTES=8187281408`. These are the minimum configurable admission values. The defaults and active runtime stop criteria retain the same values.
