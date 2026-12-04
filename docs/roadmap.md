@@ -117,7 +117,7 @@ Support reusable templates, batch episode preparation and human approval checkpo
 
 The local implementation reached Feature 016 on 2026-12-05. Its final regression passed 4,451 tests. [Automation verification](../specs/016-production-workflow-automation/tasks.md)
 
-On 2026-12-05 the developer elected to skip the physical network-disconnection checks. Local ComfyUI and guarded Kokoro smoke tests passed with the network connected. CapCut Desktop import remains pending operator verification. [Image acceptance](../specs/003-local-image-provider/acceptance.md) · [Speech acceptance](../specs/004-local-speech-provider/acceptance.md) · [CapCut acceptance](../specs/009-capcut-integration/acceptance.md)
+On 2026-12-05 the developer elected to skip the physical network-disconnection checks. Local ComfyUI and guarded Kokoro smoke tests passed with the network connected. The CapCut Desktop video and editable subtitle import check passed in a disposable project. The current roadmap's local acceptance work is closed with the network-disconnection exception recorded. [Image acceptance](../specs/003-local-image-provider/acceptance.md) · [Speech acceptance](../specs/004-local-speech-provider/acceptance.md) · [CapCut acceptance](../specs/009-capcut-integration/acceptance.md)
 
 ## Completion Policy
 
