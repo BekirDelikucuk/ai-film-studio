@@ -42,6 +42,7 @@ output/
 .api-jobs/
 .timelines/
 .continuity/
+.production/
 .timeline-previews/
 dashboard/node_modules/
 dashboard/dist/

@@ -76,6 +76,20 @@ def _verified_bytes(storage: ProjectStorage, path: str, digest: str, limit: int)
     return data
 
 
+def preparation_identity(
+    images: ImageBindingManifest, speech: SpeechManifest, approved_speech: dict[str, str]
+) -> str:
+    return content_sha256(
+        {
+            "assembly_version": "1.0",
+            "asset_layout": "renderer-project-relative",
+            "images": images.model_dump(mode="json"),
+            "speech": speech.model_dump(mode="json"),
+            "approved_speech": approved_speech,
+        }
+    )
+
+
 def prepare_episode(root: Path, image_export: str, speech_job: str, approvals_path: str) -> Path:
     """Verify inputs and publish preparation. Caller holds the project lock."""
     identifier = TypeAdapter(Identifier)
@@ -110,15 +124,7 @@ def prepare_episode(root: Path, image_export: str, speech_job: str, approvals_pa
     approved_ids = {item.speech_id for shot in creative.storyboard.shots for item in shot.speech}
     if set(approved_speech) != approved_ids:
         raise ValueError("Explicit approval is required for every source speech item.")
-    identity = content_sha256(
-        {
-            "assembly_version": "1.0",
-            "asset_layout": "renderer-project-relative",
-            "images": images.model_dump(mode="json"),
-            "speech": speech.model_dump(mode="json"),
-            "approved_speech": approved_speech,
-        }
-    )
+    identity = preparation_identity(images, speech, approved_speech)
     prefix = f".episode/preparations/{identity}"
     shots = []
     files: dict[str, bytes] = {}

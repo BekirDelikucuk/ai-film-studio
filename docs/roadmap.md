@@ -115,6 +115,10 @@ Improve model scheduling, memory management and rendering efficiency using measu
 
 Support reusable templates, batch episode preparation and human approval checkpoints.
 
+The local implementation reached Feature 016 on 2026-12-05. Its final regression passed 4,451 tests. [Automation verification](../specs/016-production-workflow-automation/tasks.md)
+
+Physical network-disconnection acceptance for image and speech generation remains deferred. CapCut Desktop import remains pending operator verification. [Image acceptance](../specs/003-local-image-provider/acceptance.md) · [Speech acceptance](../specs/004-local-speech-provider/acceptance.md) · [CapCut acceptance](../specs/009-capcut-integration/acceptance.md)
+
 ## Completion Policy
 
 A feature is complete only when:

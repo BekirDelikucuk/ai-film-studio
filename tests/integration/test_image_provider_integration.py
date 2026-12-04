@@ -48,10 +48,15 @@ def repository(root: Path):
     return module.RevisionRepository(ProjectStorage(root))
 
 
-def approved_revision(tmp_path, *, frames=1440, shots=6, with_speech=False):
+def approved_revision(
+    tmp_path, *, frames=1440, shots=6, with_speech=False, episode_id="pilot", approve=True
+):
     store = ProjectStorage(tmp_path)
     repo = repository(tmp_path)
-    episode = {"schema_version": "1.0", "episode_id": "pilot", "language": "en"}
+    episode = {"schema_version": "1.0", "episode_id": episode_id, "language": "en"}
+    suffix = content_sha256(episode_id)[:32]
+    execution = EXECUTION if episode_id == "pilot" else f"exec-{suffix}"
+    job = JOB if episode_id == "pilot" else f"job-{suffix}"
     brief = EpisodeBrief.model_validate(
         {
             **episode,
@@ -160,14 +165,14 @@ def approved_revision(tmp_path, *, frames=1440, shots=6, with_speech=False):
         ],
         **hashes,
     )
-    revision_id = "rev-" + "c" * 32
+    revision_id = "rev-" + ("c" * 32 if episode_id == "pilot" else suffix)
     entries = []
     for kind, source in zip(
         ("episode_brief", "story_outline", "scene_allocation", "screenplay", "shot_plan"),
         (brief, outline, allocation, screenplay, plan),
         strict=True,
     ):
-        reference = f".storyboard/stages/{EXECUTION}/{kind.replace('_', '-')}/content.json"
+        reference = f".storyboard/stages/{execution}/{kind.replace('_', '-')}/content.json"
         store.publish_json(reference, source)
         entries.append(
             {
@@ -179,14 +184,14 @@ def approved_revision(tmp_path, *, frames=1440, shots=6, with_speech=False):
     sources = SourceManifest.model_validate(
         {
             "schema_version": "1.0",
-            "episode_id": "pilot",
+            "episode_id": episode_id,
             "revision_id": revision_id,
             "sources": entries,
         }
     )
     intent = repo.reserve(
-        JOB,
-        EXECUTION,
+        job,
+        execution,
         revision_id=revision_id,
         content_sha256=content_sha256(story),
         source_manifest_sha256=content_sha256(sources),
@@ -194,7 +199,7 @@ def approved_revision(tmp_path, *, frames=1440, shots=6, with_speech=False):
     metadata = CreativeRevision.model_validate(
         {
             "schema_version": "1.0",
-            "episode_id": "pilot",
+            "episode_id": episode_id,
             "revision_id": revision_id,
             "parent_revision_id": None,
             "content_sha256": intent.content_sha256,
@@ -207,6 +212,8 @@ def approved_revision(tmp_path, *, frames=1440, shots=6, with_speech=False):
     )
 
     repo.publish(intent, metadata, story, sources)
+    if not approve:
+        return metadata
     return RevisionApproval(store, ResourceCoordinator(None)).approve(
         revision_id, expected_content_sha256=intent.content_sha256, confirm=True
     )
