@@ -44,10 +44,12 @@ from ai_film_studio.interfaces.project_inventory import (
     ProjectInventory,
     ProjectSummary,
 )
+from ai_film_studio.interfaces.timeline_api import Regenerator, can_recover_render, mount_timelines
 from ai_film_studio.storyboard.domain.errors import StoryboardError
 from ai_film_studio.storyboard.domain.validation import StoryboardDocument
 from ai_film_studio.storyboard.infrastructure.project_storage import ProjectStorage
 from ai_film_studio.storyboard.infrastructure.resource_coordination import ResourceCoordinator
+from ai_film_studio.timeline.service import TimelineService
 
 
 class InputPath(StoryboardDocument):
@@ -80,13 +82,22 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
 
 
 def create_app(
-    project_root: Path, *, renderer: Renderer | None = None, dashboard_dir: Path | None = None
+    project_root: Path,
+    *,
+    renderer: Renderer | None = None,
+    dashboard_dir: Path | None = None,
+    timeline_image_profile: str | None = None,
+    timeline_regenerator: Regenerator | None = None,
 ) -> FastAPI:
     settings = ApplicationSettings(project_root=project_root.absolute())
     project = ProjectStorage(settings.project_root)
     inventory = ProjectInventory(project)
     jobs_path = project.resolve(".api-jobs")
     queue: LocalRenderQueue | None = None
+
+    def active_queue() -> LocalRenderQueue:
+        assert queue is not None
+        return queue
 
     def run_render(
         request: RenderRequest, observe: Callable[[RenderProgress], None], stop: Event
@@ -108,7 +119,7 @@ def create_app(
                         return None
                     return LocalJobManifestRepository(layout.jobs_root).load(job_id)
 
-                queue.recover(load_renderer_job)
+                queue.recover(load_renderer_job, lambda ticket: can_recover_render(project, ticket))
                 yield
             finally:
                 queue.close()
@@ -221,6 +232,15 @@ def create_app(
             raise ApiError(
                 422, "invalid_inventory", "Managed inventory evidence could not be verified."
             ) from None
+
+    mount_timelines(
+        app,
+        TimelineService(project),
+        settings,
+        active_queue,
+        timeline_image_profile,
+        timeline_regenerator,
+    )
 
     if dashboard_dir is not None:
         distribution = ProjectStorage(dashboard_dir.absolute())

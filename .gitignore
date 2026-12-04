@@ -40,6 +40,8 @@ output/
 .editor-exports/
 .long-episodes/
 .api-jobs/
+.timelines/
+.timeline-previews/
 dashboard/node_modules/
 dashboard/dist/
 renders/

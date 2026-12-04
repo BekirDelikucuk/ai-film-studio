@@ -73,13 +73,21 @@ class LocalRenderQueue:
     def _save(self, ticket: RenderTicket) -> None:
         self._store.save(ticket)
 
-    def recover(self, load_render_job: Callable[[str], RenderJob | None]) -> None:
+    def recover(
+        self,
+        load_render_job: Callable[[str], RenderJob | None],
+        can_complete: Callable[[RenderTicket], bool] | None = None,
+    ) -> None:
         for job_id in self._store.job_ids():
             ticket = self.read(job_id)
             if ticket is None or ticket.state in {"completed", "failed", "interrupted"}:
                 continue
             job = load_render_job(ticket.renderer_job_id) if ticket.renderer_job_id else None
-            if job is not None and job.status is RenderStatus.COMPLETED:
+            if (
+                job is not None
+                and job.status is RenderStatus.COMPLETED
+                and (can_complete is None or can_complete(ticket))
+            ):
                 self._save(
                     ticket.model_copy(
                         update={"state": "completed", "completed_frames": ticket.total_frames}
@@ -96,7 +104,14 @@ class LocalRenderQueue:
                     )
                 )
 
-    def submit(self, submission: RenderSubmission, request: RenderRequest) -> RenderTicket:
+    def submit(
+        self,
+        submission: RenderSubmission,
+        request: RenderRequest,
+        *,
+        prepare: Callable[[], None] | None = None,
+        on_complete: Callable[[RenderResult], None] | None = None,
+    ) -> RenderTicket:
         with self._lock:
             if self._active is not None or self._stop.is_set():
                 raise RenderBusyError()
@@ -110,7 +125,7 @@ class LocalRenderQueue:
             self._save(ticket)
             self._active = ticket.job_id
             try:
-                self._worker.submit(self._run, ticket, request)
+                self._worker.submit(self._run, ticket, request, prepare, on_complete)
             except RuntimeError:
                 self._active = None
                 self._save(
@@ -121,7 +136,13 @@ class LocalRenderQueue:
                 raise RenderBusyError() from None
             return ticket
 
-    def _run(self, ticket: RenderTicket, request: RenderRequest) -> None:
+    def _run(
+        self,
+        ticket: RenderTicket,
+        request: RenderRequest,
+        prepare: Callable[[], None] | None,
+        on_complete: Callable[[RenderResult], None] | None,
+    ) -> None:
         current = ticket.model_copy(update={"state": "running"})
 
         def observe(event: RenderProgress) -> None:
@@ -138,7 +159,11 @@ class LocalRenderQueue:
         try:
             with self._lock:
                 self._save(current)
+            if prepare is not None:
+                prepare()
             result = self._renderer(request, observe, self._stop)
+            if on_complete is not None:
+                on_complete(result)
             current = current.model_copy(
                 update={
                     "state": "completed",

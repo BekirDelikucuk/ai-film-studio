@@ -29,6 +29,7 @@ from ai_film_studio.storyboard.application.operational_records import (
 )
 from ai_film_studio.storyboard.application.scene_mapping import map_scene_allocation
 from ai_film_studio.storyboard.application.shot_planner import build_shot_plan
+from ai_film_studio.storyboard.application.speech_placement import place_speech
 from ai_film_studio.storyboard.domain.creative_storyboard import CreativeRevision
 from ai_film_studio.storyboard.domain.episode_brief import EpisodeBrief
 from ai_film_studio.storyboard.domain.screenplay import ScreenplayDraft
@@ -47,7 +48,7 @@ def repository(root: Path):
     return module.RevisionRepository(ProjectStorage(root))
 
 
-def approved_revision(tmp_path):
+def approved_revision(tmp_path, *, frames=1440, shots=6, with_speech=False):
     store = ProjectStorage(tmp_path)
     repo = repository(tmp_path)
     episode = {"schema_version": "1.0", "episode_id": "pilot", "language": "en"}
@@ -58,8 +59,8 @@ def approved_revision(tmp_path):
             "premise": "A light turns on.",
             "genre": "Drama",
             "tone": "Tense",
-            "target_duration_frames": 1440,
-            "target_shot_count": 6,
+            "target_duration_frames": frames,
+            "target_shot_count": shots,
         }
     )
     outline = StoryOutline.model_validate(
@@ -115,7 +116,17 @@ def approved_revision(tmp_path):
                     "character_ids": [],
                     "action": "A light turns on.",
                     "emotional_state": "",
-                    "speech": [],
+                    "speech": [
+                        {
+                            "speech_id": "line-1",
+                            "kind": "narration",
+                            "speaker_id": None,
+                            "source": "voiceover",
+                            "text": "A signal arrives.",
+                        }
+                    ]
+                    if with_speech
+                    else [],
                 }
             ],
         }
@@ -127,6 +138,8 @@ def approved_revision(tmp_path):
         brief_content_sha256=hashes["brief_content_sha256"],
         screenplay_content_sha256=hashes["screenplay_content_sha256"],
     )
+    if with_speech:
+        plan = place_speech(plan, screenplay)
     hashes["shot_plan_content_sha256"] = content_sha256(plan)
     story = assemble_creative_storyboard(
         brief,
@@ -143,7 +156,7 @@ def approved_revision(tmp_path):
                     "camera_motion": "static" if index % 2 else "pan_left",
                 }
             )
-            for index in range(1, 7)
+            for index in range(1, shots + 1)
         ],
         **hashes,
     )

@@ -1,11 +1,12 @@
 import { StrictMode, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { TimelineEditor } from "./timeline";
 import "./style.css";
 
 type Project = { name: string; id: string };
 type Storyboard = { storyboard_id: string; shots: number; frames: number };
-type Job = {
+export type Job = {
   job_id: string; state: "accepted" | "running" | "completed" | "failed" | "interrupted";
   completed_frames: number; total_frames: number; error_code: string | null;
   request: { storyboard: string; output: string };
@@ -18,20 +19,21 @@ type Stream = {
 type Media = { path: string; duration_seconds: string | null; file_size_bytes: number | null; streams: Stream[] };
 type Entry = { id: string; title: string; kind: string; reference: string; sha256: string; approved: boolean | null };
 type Inventory = { items: Entry[]; next_offset: number | null };
-type View = "render" | "storyboards" | "characters" | "media";
+type View = "render" | "storyboards" | "characters" | "media" | "timeline";
 const views: { id: View; label: string; icon: string }[] = [
   { id: "render", label: "Render desk", icon: "◫" },
+  { id: "timeline", label: "Timeline", icon: "≡" },
   { id: "storyboards", label: "Storyboards", icon: "▤" },
   { id: "characters", label: "Characters", icon: "◎" },
   { id: "media", label: "Approved media", icon: "◇" },
 ];
 
-async function api<T>(path: string, payload?: Record<string, string>, signal?: AbortSignal): Promise<T> {
+export async function api<T>(path: string, payload?: object, signal?: AbortSignal, method = "POST"): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/v1${path}`, {
       signal,
-      ...(payload ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) } : {}),
+      ...(payload ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) } : {}),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -52,7 +54,7 @@ function Card({ title, detail, children }: { title: string; detail?: string; chi
 function Notice({ children }: { children: string }) {
   return children ? <p className="notice" role="alert">{children}</p> : null;
 }
-function InventoryView({ view }: { view: Exclude<View, "render"> }) {
+function InventoryView({ view }: { view: Exclude<View, "render" | "timeline"> }) {
   const [rows, setRows] = useState<Entry[]>([]);
   const [offset, setOffset] = useState(0);
   const [next, setNext] = useState<number | null>(null);
@@ -213,6 +215,7 @@ function App() {
       {error ? <section className="card"><Notice>{error}</Notice><button className="secondary" onClick={() => setRefresh(value => value + 1)}>Reconnect</button></section> :
         !project ? <p className="muted" role="status">Connecting to the local project…</p> :
         view === "render" ? <RenderDesk key={project.id} project={project} /> :
+        view === "timeline" ? <TimelineEditor key={project.id} projectId={project.id} request={api} /> :
         <InventoryView key={view} view={view} />}
     </main>
   </div>;

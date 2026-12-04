@@ -9,6 +9,7 @@ def main() -> None:
     parser.add_argument("--project-root", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--dashboard-dir", type=Path)
+    parser.add_argument("--timeline-image-profile")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("Port must be between 1 and 65535.")
@@ -21,7 +22,11 @@ def main() -> None:
             parser.error("Install the approved optional 'api' extra before serving.")
         raise
     uvicorn.run(
-        create_app(args.project_root, dashboard_dir=args.dashboard_dir),
+        create_app(
+            args.project_root,
+            dashboard_dir=args.dashboard_dir,
+            timeline_image_profile=args.timeline_image_profile,
+        ),
         host="127.0.0.1",
         port=args.port,
         proxy_headers=False,
