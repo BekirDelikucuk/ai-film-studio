@@ -39,6 +39,7 @@ output/
 .audio-subtitles/
 .editor-exports/
 .long-episodes/
+.api-jobs/
 renders/
 .cache/
 logs/

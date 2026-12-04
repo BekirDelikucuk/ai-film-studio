@@ -19,6 +19,12 @@ dependencies = [
 [project.scripts]
 ai-film-studio = "ai_film_studio:main"
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.165.1",
+    "uvicorn>=0.55.0",
+]
+
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
