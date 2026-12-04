@@ -3,6 +3,7 @@ import json
 import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from pathlib import Path
 from threading import Event
 from time import monotonic
@@ -12,8 +13,13 @@ import pytest
 from PIL import Image
 
 from ai_film_studio.application.local_render_queue import RenderSubmission, RenderTicket
+from ai_film_studio.audio_subtitles.models import AssetApproval
+from ai_film_studio.audio_subtitles.service import publish_approval
 from ai_film_studio.domain.errors import RenderError
 from ai_film_studio.infrastructure.render_ticket_store import LocalRenderTicketStore
+from ai_film_studio.registry.models import RegistryRecord
+from ai_film_studio.registry.storage import RegistryStore
+from ai_film_studio.storyboard.domain.story_outline import CharacterProfile
 
 
 @asynccontextmanager
@@ -70,6 +76,60 @@ def test_local_api_validation_and_path_scope(project: Path) -> None:
                     },
                 )
             ).status_code == 422
+
+    asyncio.run(exercise())
+
+
+def test_dashboard_inventory_and_static_entry(project: Path, tmp_path: Path) -> None:
+    distribution = tmp_path / "dashboard-build"
+    (distribution / "assets").mkdir(parents=True)
+    (distribution / "index.html").write_text("<title>Studio fixture</title>", encoding="utf-8")
+    (distribution / "assets" / "fixture.js").write_text("export {};", encoding="utf-8")
+    profile = CharacterProfile(
+        character_id="emma",
+        name="Emma",
+        appearance="Dark hair",
+        wardrobe="",
+        personality="",
+        motivation="",
+    )
+    registry_digest = RegistryStore(project).publish(
+        RegistryRecord(registry_id="emma", profile=profile)
+    )
+    audio = project / "assets" / "dialogue.wav"
+    audio.write_bytes(b"approved fixture audio")
+    publish_approval(
+        project,
+        AssetApproval(
+            approval_id="dialogue",
+            content_sha256="a" * 64,
+            path="assets/dialogue.wav",
+            sha256=sha256(audio.read_bytes()).hexdigest(),
+            role="dialogue",
+            speech_id="line-1",
+        ),
+    )
+
+    async def exercise() -> None:
+        async with api_client(project, dashboard_dir=distribution) as client:
+            assert "Studio fixture" in (await client.get("/")).text
+            assert (await client.get("/assets/fixture.js")).status_code == 200
+            assert (await client.get("/assets/frame.png")).status_code == 404
+            project_info = (await client.get("/v1/project")).json()
+            assert project_info["name"] == project.name
+            assert str(project) not in json.dumps(project_info)
+            assert (await client.get("/v1/inventory/storyboards")).json() == {
+                "items": [],
+                "next_offset": None,
+            }
+            character = (await client.get("/v1/inventory/characters")).json()["items"][0]
+            assert (character["title"], character["sha256"]) == ("Emma", registry_digest)
+            media = (await client.get("/v1/inventory/media")).json()["items"][0]
+            assert (media["reference"], media["approved"]) == ("assets/dialogue.wav", True)
+            audio.write_bytes(b"changed")
+            invalid = await client.get("/v1/inventory/media")
+            assert invalid.status_code == 422
+            assert invalid.json()["error"]["code"] == "invalid_inventory"
 
     asyncio.run(exercise())
 

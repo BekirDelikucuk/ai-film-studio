@@ -40,6 +40,8 @@ output/
 .editor-exports/
 .long-episodes/
 .api-jobs/
+dashboard/node_modules/
+dashboard/dist/
 renders/
 .cache/
 logs/

@@ -4,10 +4,12 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Event
+from typing import Annotated
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -31,10 +33,17 @@ from ai_film_studio.domain.models import Storyboard
 from ai_film_studio.domain.progress import RenderProgress
 from ai_film_studio.domain.render_job import RenderJob
 from ai_film_studio.domain.render_request import RenderRequest, RenderResult
+from ai_film_studio.image_provider.domain.errors import ImageProviderError
 from ai_film_studio.infrastructure.manifest import LocalJobManifestRepository
 from ai_film_studio.infrastructure.project_layout import LocalProjectLayout
 from ai_film_studio.infrastructure.render_ticket_store import LocalRenderTicketStore
 from ai_film_studio.infrastructure.storyboard_loader import LocalStoryboardLoader
+from ai_film_studio.interfaces.project_inventory import (
+    InventoryKind,
+    InventoryPage,
+    ProjectInventory,
+    ProjectSummary,
+)
 from ai_film_studio.storyboard.domain.errors import StoryboardError
 from ai_film_studio.storyboard.domain.validation import StoryboardDocument
 from ai_film_studio.storyboard.infrastructure.project_storage import ProjectStorage
@@ -70,9 +79,12 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
 
 
-def create_app(project_root: Path, *, renderer: Renderer | None = None) -> FastAPI:
+def create_app(
+    project_root: Path, *, renderer: Renderer | None = None, dashboard_dir: Path | None = None
+) -> FastAPI:
     settings = ApplicationSettings(project_root=project_root.absolute())
     project = ProjectStorage(settings.project_root)
+    inventory = ProjectInventory(project)
     jobs_path = project.resolve(".api-jobs")
     queue: LocalRenderQueue | None = None
 
@@ -194,5 +206,35 @@ def create_app(project_root: Path, *, renderer: Renderer | None = None) -> FastA
         if ticket is None:
             raise ApiError(404, "job_missing", "The render job was not found.")
         return ticket
+
+    @app.get("/v1/project")
+    def project_summary() -> ProjectSummary:
+        return inventory.summary()
+
+    @app.get("/v1/inventory/{kind}")
+    def inventory_page(
+        kind: InventoryKind, offset: Annotated[int, Query(ge=0)] = 0
+    ) -> InventoryPage:
+        try:
+            return inventory.page(kind, offset)
+        except (OSError, ValueError, FilmStudioError, StoryboardError, ImageProviderError):
+            raise ApiError(
+                422, "invalid_inventory", "Managed inventory evidence could not be verified."
+            ) from None
+
+    if dashboard_dir is not None:
+        distribution = ProjectStorage(dashboard_dir.absolute())
+        index = distribution.resolve("index.html")
+        if not index.is_file():
+            raise ValueError("Dashboard build is missing index.html.")
+        app.mount(
+            "/assets",
+            StaticFiles(directory=distribution.resolve("assets")),
+            name="dashboard-assets",
+        )
+
+        @app.get("/", include_in_schema=False)
+        def dashboard() -> FileResponse:
+            return FileResponse(index)
 
     return app
