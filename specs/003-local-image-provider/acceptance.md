@@ -28,6 +28,8 @@ An operator-isolated attempt reached preflight and failed before provider launch
 
 The follow-up isolated operation `offline-20261203t201239755513z` recorded no connected physical adapters or active default routes. It exited with status 1 when resource admission refused to start the provider. The developer deferred the disconnected generation criterion for this release on 2026-12-03. SC-004 remains unverified.
 
+On 2026-12-05 the developer elected to skip the physical disconnection check and requested a run with lower start thresholds. The connected smoke run used 5,120 MiB available physical RAM and 8,187,281,408 bytes of commit headroom as its admission thresholds. Job `connected-12cee3e986914c35a78b1337a21d72ab` produced verified candidate `candidate-0591be8036ca43b49e1fafc3edd4b6fb` at 1024 × 576. The runtime recorded 93.33 seconds and verified cleanup. A follow-up listener check found both provider ports free. The threshold overrides applied to this invocation.
+
 **T016 passed.** The final full suite passed 4,386 tests in 465.69 seconds. Ruff lint passed. Canonical LF formatting passed on 282 files, and strict mypy passed on its configured scope of 135 source files.
 
 **T017 authorized.** On 2026-12-03 the developer approved the release commit, local main integration, and annotated `v0.3.0-local-image-provider` tag with SC-004 deferred. The annotated tag records the verified release target.

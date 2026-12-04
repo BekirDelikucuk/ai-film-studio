@@ -8,6 +8,8 @@
 
 See [runtime and verification evidence](research.md).
 
+On 2026-12-05 the developer elected to skip the physical network-disconnection check. A connected smoke rerun with the existing Python network guard exited successfully. CPU Kokoro generated `af_heart` and `am_michael` WAV files of 4.375 and 5.100 seconds, respectively. Both file digests matched the run report at `output/phase-m/t002-kokoro/full-english-20261204T214136696545Z/report.json`.
+
 ## Developer acceptance and release scope
 
 - On 2026-12-03 the developer approved the two `af_heart` clips in pilot audition job `job-ac063b85330847f499451eb60d77927c` as Emma's final speech. Shot 003 audio SHA-256 is `d880dac12c3711658d0f168be0d2713fa1fa8dbca9d5991c613765adccdd39c1`. Shot 006 audio SHA-256 is `366b6802513c10849bd7b7e8072f11419e09318d642e61fb93b04624f4f2e637`. This approval is specific to these pilot assets.
