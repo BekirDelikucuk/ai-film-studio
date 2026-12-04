@@ -1,7 +1,7 @@
 [project]
 name = "ai-film-studio"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local-first cinematic production with storyboards, AI assets, timeline editing, and verified rendering."
 readme = "README.md"
 authors = [
     { name = "BekirDelikucuk", email = "91602566+BekirDelikucuk@users.noreply.github.com" }
