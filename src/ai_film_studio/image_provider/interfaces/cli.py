@@ -1,6 +1,6 @@
 """Local image generation and review commands."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -10,6 +10,7 @@ import typer
 from pydantic import TypeAdapter
 
 if TYPE_CHECKING:
+    from ai_film_studio.image_provider.config import ImageSettings
     from ai_film_studio.image_provider.infrastructure.runtime import ManagedRuntime
 
 app = typer.Typer(no_args_is_help=True)
@@ -54,7 +55,9 @@ def _json(store_root: Path, path: str) -> object:
     return strict_json(store._read(target.parent, target.name, MAX_JSON_BYTES))
 
 
-def _runtime(root: Path) -> "ManagedRuntime":
+def _runtime(
+    root: Path, *, configure: "Callable[[ImageSettings], ImageSettings] | None" = None
+) -> "ManagedRuntime":
     import os
 
     from ai_film_studio.image_provider.bootstrap import build_runtime
@@ -79,7 +82,7 @@ def _runtime(root: Path) -> "ManagedRuntime":
         if key in os.environ:
             overrides[field] = int(os.environ[key])
     settings = ImageSettings.model_validate(overrides)
-    return build_runtime(root, RuntimePaths(*paths), settings)
+    return build_runtime(root, RuntimePaths(*paths), configure(settings) if configure else settings)
 
 
 def _generate(

@@ -4,6 +4,8 @@ from pydantic import Field
 
 from ai_film_studio.image_provider.domain.models import ImageDocument
 
+DISK_MIN_BYTES = 2 * 1024**3
+
 
 class ImageSettings(ImageDocument):
     port: int = Field(default=8188, ge=1, le=65535)

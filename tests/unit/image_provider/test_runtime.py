@@ -83,6 +83,9 @@ def test_managed_runtime_success():
         "publish",
     ]
     assert state.records[IMAGE_ACTIVE]["cleanup_verified"] is True
+    assert runtime.last_session is not None and runtime.last_session.cleanup_verified
+    generate_candidate(request(), profile(), runtime, FakeStore(state.events), None)
+    assert state.events.count("released") == 2
 
 
 @pytest.mark.parametrize("failure", ["dispatch", "cleanup"])
@@ -95,6 +98,7 @@ def test_managed_runtime_blocks_followup(failure):
     assert state.events.count("dispatch") == 1
     assert "publish" not in state.events
     assert IMAGE_UNCERTAINTY in state.records
+    assert runtime.last_session is None
 
 
 def test_missing_project_lock():

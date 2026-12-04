@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from pydantic import Field, ValidationError
 
-from ai_film_studio.image_provider.config import ImageSettings
+from ai_film_studio.image_provider.config import DISK_MIN_BYTES, ImageSettings
 from ai_film_studio.image_provider.domain.errors import ImageProviderError
 from ai_film_studio.image_provider.domain.models import Digest, Identifier, ImageDocument
 
@@ -27,7 +27,7 @@ class ResourceSample(ImageDocument):
             self.ram_mib < settings.min_ram_mib
             or self.commit_bytes < settings.min_commit_bytes
             or self.gpu_free_mib < settings.min_gpu_free_mib
-            or self.disk_free_bytes < 2 * 1024**3
+            or self.disk_free_bytes < DISK_MIN_BYTES
         ):
             raise ImageProviderError("Insufficient resources for image generation.")
         self.monitor(settings)

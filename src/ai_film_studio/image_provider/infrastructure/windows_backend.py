@@ -27,6 +27,7 @@ from ai_film_studio.image_provider.infrastructure.resources import (
 )
 from ai_film_studio.image_provider.infrastructure.runtime_identity import RuntimePaths, command
 from ai_film_studio.image_provider.infrastructure.storage import CandidateStore, strict_json
+from ai_film_studio.infrastructure.windows_telemetry import GPU_QUERY, MEMORY_QUERY, gpu_values
 from ai_film_studio.storyboard.application.content_identity import canonical_json
 
 
@@ -155,30 +156,9 @@ class WindowsBackend:
             raise ImageProviderError("Ollama still has resident models.")
 
     def sample(self) -> ResourceSample:
-        raw = (
-            command(
-                [
-                    "nvidia-smi",
-                    "--query-gpu=memory.free,temperature.gpu",
-                    "--format=csv,noheader,nounits",
-                ],
-                self.root,
-            )
-            .decode("ascii")
-            .strip()
-        )
-        if len(raw.splitlines()) != 1:
-            raise ImageProviderError("Expected exactly one GPU telemetry row.")
         try:
-            free, temperature = (int(v.strip()) for v in raw.split(","))
-            memory = as_object(
-                self._ps(
-                    "$m=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory; "
-                    "@{ram_mib=[int64]$m.AvailableMBytes; "
-                    "commit_bytes=([int64]$m.CommitLimit-[int64]$m.CommittedBytes)} "
-                    "| ConvertTo-Json -Compress"
-                )
-            )
+            free, temperature = gpu_values(command(list(GPU_QUERY), self.root))
+            memory = as_object(self._ps(MEMORY_QUERY))
             sample = ResourceSample.model_validate(
                 {
                     **memory,

@@ -70,6 +70,7 @@ class ManagedRuntime:
         self.backend = backend
         self.settings = settings
         self._provenance: dict[str, object] = {}
+        self.last_session: ImageResourceSession | None = None
         self._project_locked = False
 
     @contextmanager
@@ -78,6 +79,7 @@ class ManagedRuntime:
             raise ImageProviderError("Nested image project operation is not supported.")
         with self.state.project_lock():
             self._project_locked = True
+            self.last_session = None
             try:
                 yield
             finally:
@@ -119,6 +121,7 @@ class ManagedRuntime:
                     }
                 )
                 payload = record.model_dump(mode="json")
+                self.last_session = record
                 self.state.write(IMAGE_ACTIVE, payload)
                 self.state.event(attempt_id, payload)
 
